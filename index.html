@@ -1,153 +1,2253 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d16"><title>Wisconsin Circuit Court Simulation</title>
-<script src="https://cdn.tailwindcss.com"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script>if(window.tailwind)tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']},colors:{court:{bg:'#090d16',panel:'#0f1623',card:'#151e2e',border:'#233047'}}}}}</script>
-<style>body{background:#090d16}.panel{background:rgba(15,22,35,.95);border:1px solid #233047}.card{background:#151e2e;border:1px solid #233047}.selected{border-color:#f59e0b;box-shadow:0 0 18px #f59e0b22}button{transition:.18s}button:hover{filter:brightness(1.15)}.fade{animation:fade .25s ease-out}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WISCONSIN CIRCUIT COURT // Statutory & DOC Simulation Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            court: {
+              bg: '#090d16',
+              panel: '#0f1623',
+              card: '#151e2e',
+              border: '#233047',
+              gold: '#d97706',
+              amber: '#f59e0b',
+              crimson: '#e11d48',
+              emerald: '#10b981',
+              slate: '#94a3b8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbars for Courtroom Terminal Aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #233047;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4f73;
+    }
+    .glass-panel {
+      background: rgba(15, 22, 35, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(35, 48, 71, 0.9);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(21, 30, 46, 0.95) 0%, rgba(15, 22, 35, 0.95) 100%);
+      border: 1px solid rgba(35, 48, 71, 0.85);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+      transform: translateY(-1px);
+    }
+    .selected-card {
+      border-color: #f59e0b !important;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.14) 0%, rgba(21, 30, 46, 0.98) 100%) !important;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.12);
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stat-bar-fill {
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
 </head>
-<body class="text-slate-200 font-sans min-h-screen">
-<header class="sticky top-0 z-10 bg-court-panel/95 border-b border-court-border backdrop-blur"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-white font-bold tracking-wide">WISCONSIN // CIRCUIT COURT SIMULATION</h1><p class="text-xs text-slate-400 font-mono">Truth-in-Sentencing · WI DOC · CCAP simulation</p></div><div class="flex items-center gap-2"><span id="steps" class="text-xs font-mono text-amber-300"></span><button onclick="reset()" class="px-3 py-2 text-xs rounded bg-slate-800 border border-slate-700">New Case</button></div></div><p class="text-center text-[11px] text-slate-400 bg-slate-950 py-1"><b class="text-amber-400">EDUCATIONAL SIMULATION:</b> Not legal advice; outcomes are illustrative and do not predict real cases.</p></header>
-<main class="max-w-7xl mx-auto p-4 grid lg:grid-cols-12 gap-4"><section id="stage" class="lg:col-span-8"></section><aside class="lg:col-span-4 space-y-4"><div class="panel rounded-xl p-4"><div class="flex justify-between border-b border-court-border pb-3"><div><span class="text-[10px] uppercase text-amber-400 font-mono">CCAP case record</span><h2 id="case" class="text-lg font-mono text-white"></h2></div><span id="status" class="text-xs text-amber-300 font-mono"></span></div><div class="grid grid-cols-2 gap-2 mt-3 text-xs"><div class="card rounded p-2"><span class="text-slate-400">County</span><div id="countyLabel"></div></div><div class="card rounded p-2"><span class="text-slate-400">Judge</span><div id="judge"></div></div><div class="card rounded p-2"><span class="text-slate-400">Prosecutor</span><div id="prosecutor"></div></div><div class="card rounded p-2"><span class="text-slate-400">Defense counsel</span><div id="defense"></div></div><div class="card rounded p-2"><span class="text-slate-400">Defendant</span><div id="profile"></div></div><div class="card rounded p-2"><span class="text-slate-400">Jurisdiction</span><div id="jurisdiction"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Charge</span><div id="charge"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Maximum exposure</span><div id="exposure" class="text-rose-300"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Bail / custody</span><div id="bail"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">State admissible-evidence estimate</span><div class="flex justify-between"><span id="evidenceValue">70%</span><span class="text-slate-400">Defense leverage</span><span id="defenseValue">20%</span></div><div class="flex gap-1 mt-1"><div class="h-1.5 bg-amber-500 rounded" id="evidenceBar"></div><div class="h-1.5 bg-emerald-500 rounded" id="defenseBar"></div></div></div></div></div><div class="panel rounded-xl p-4"><h3 class="font-mono text-xs uppercase text-slate-400 border-b border-court-border pb-2">Docket log · Wis. Stat. Ch. 971</h3><div id="log" class="text-xs font-mono space-y-2 mt-3 max-h-64 overflow-auto"></div></div></aside></main>
-<script>
-const counties=['Milwaukee','Dane','Waukesha','Brown','Racine','Outagamie','Kenosha','Marathon'];
-const crimes=[
- {id:'armed_robbery',name:'Armed Robbery',cite:'Wis. Stat. § 943.32(2)',cls:'Class C Felony',max:40,ic:25,es:15,severity:7.5},
- {id:'battery',name:'Aggravated Battery',cite:'Wis. Stat. § 940.19(5)',cls:'Class E Felony',max:15,ic:10,es:5,severity:6.2},
- {id:'burglary',name:'Burglary of a Building or Dwelling',cite:'Wis. Stat. § 943.10(1m)(a)',cls:'Class F Felony',max:12.5,ic:7.5,es:5,severity:5},
- {id:'theft',name:'Theft / Embezzlement (> $10,000)',cite:'Wis. Stat. § 943.20',cls:'Class G Felony',max:10,ic:5,es:5,severity:4.2},
- {id:'drug',name:'Possession with Intent to Deliver Methamphetamine / Fentanyl',cite:'Wis. Stat. § 961.41',cls:'Class D Felony',max:25,ic:15,es:10,severity:6.8},
- {id:'owi4',name:'OWI — 4th Offense',cite:'Wis. Stat. § 346.65(2)(am)4',cls:'Class H Felony',max:6,ic:3,es:3,severity:4.8},
- {id:'felon_gun',name:'Possession of a Firearm by a Felon',cite:'Wis. Stat. § 941.29',cls:'Class G Felony',max:10,ic:5,es:5,severity:5.8},
- {id:'owi1',name:'OWI — 1st Offense (No Minor Passenger)',cite:'Wis. Stat. § 346.65(2)(am)1',cls:'Civil Forfeiture',max:0,ic:0,es:0,severity:1}
-];
-let s;
-function reset(){s={phase:1,county:'Milwaukee',crime:'armed_robbery',age:26,prior:'none',sex:'Male',weapon:false,search:'none',evidence:'strong',counsel:'Public Defender',bail:'Pending',log:['Awaiting incident parameters and statutory offense selection.'],result:null};render()}
-function c(){return crimes.find(x=>x.id===s.crime)}
-function penalty(){let x=c();return x.cls==='Civil Forfeiture'?x.max:x.max+(s.weapon?5:0)+(s.prior==='felony'?4:s.prior==='misdemeanor'&&!x.cls.includes('Felony')?1.25:0)}
-function exposure(){let x=c();if(x.cls==='Civil Forfeiture')return 'No incarceration; forfeiture and license revocation';let years=penalty();return `${years} years maximum${s.weapon?' (includes weapon enhancer)':''}`}
-function log(text){s.log.unshift(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'} )+' · '+text)}
-function sidebar(){document.querySelector('#case').textContent='2026'+(c().cls==='Civil Forfeiture'?'TR':'CF')+'00'+String(1409).padStart(4,'0');document.querySelector('#countyLabel').textContent=s.county+' County';document.querySelector('#profile').textContent=`Age ${s.age} · ${s.sex} · ${s.prior==='none'?'No priors':s.prior}`;document.querySelector('#charge').textContent=c().name+' · '+c().cite;document.querySelector('#exposure').textContent=exposure();document.querySelector('#bail').textContent=s.bail;document.querySelector('#status').textContent=['','OFFENSE DESIGN','ARREST & BAIL','MOTIONS & PLEA','TRIAL','SENTENCE & DOC'][s.phase];document.querySelector('#steps').textContent=`PHASE 0${s.phase} / 05`;document.querySelector('#log').innerHTML=s.log.map(v=>`<div class="border-l-2 border-amber-500 pl-2 py-1">${v}</div>`).join('')}
-function shell(title,sub,content){document.querySelector('#stage').innerHTML=`<div class="panel rounded-xl p-5 sm:p-6 fade space-y-5"><div class="border-b border-court-border pb-4"><span class="font-mono text-xs uppercase text-amber-400">Phase 0${s.phase} // Wisconsin circuit court</span><h2 class="text-xl sm:text-2xl font-bold text-white mt-1">${title}</h2><p class="text-sm text-slate-400 mt-1">${sub}</p></div>${content}</div>`;sidebar()}
-function render(){if(s.phase===1)phase1();if(s.phase===2)phase2();if(s.phase===3)phase3();if(s.phase===4)phase4();if(s.phase===5)phase5()}
-function phase1(){shell('Configure offense, venue & facts','Select an illustrative Wisconsin venue, charge, defendant profile and evidence conditions.',`<div><label class="text-xs text-amber-400 font-mono">COUNTY</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">${counties.map(v=>`<button onclick="s.county='${v}';render()" class="card rounded-lg p-2 text-sm ${s.county===v?'selected':''}">${v}</button>`).join('')}</div></div><div><label class="text-xs text-amber-400 font-mono">PRIMARY OFFENSE</label><div class="grid sm:grid-cols-2 gap-2 mt-2">${crimes.map(v=>`<button onclick="s.crime='${v.id}';render()" class="card rounded-lg p-3 text-left ${s.crime===v.id?'selected':''}"><b class="text-sm text-white">${v.name}</b><div class="text-xs text-amber-400 font-mono mt-1">${v.cls} · ${v.cite}</div></button>`).join('')}</div></div><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-slate-400">Age<input type="number" min="14" max="90" value="${s.age}" onchange="s.age=Math.max(14,Math.min(90,+this.value||17));render()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"></label><label class="text-xs text-slate-400">Sex / DOC intake<select onchange="s.sex=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option ${s.sex==='Male'?'selected':''}>Male</option><option ${s.sex==='Female'?'selected':''}>Female</option></select></label><label class="text-xs text-slate-400 sm:col-span-2">Prior record<select onchange="s.prior=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option value="none" ${s.prior==='none'?'selected':''}>No prior record</option><option value="misdemeanor" ${s.prior==='misdemeanor'?'selected':''}>Prior misdemeanors</option><option value="felony" ${s.prior==='felony'?'selected':''}>Prior felony / repeater</option></select></label></div><div class="grid sm:grid-cols-2 gap-3 text-sm"><label><input type="checkbox" ${s.weapon?'checked':''} onchange="s.weapon=this.checked;sidebar()"> Dangerous weapon enhancer (illustrative)</label><label class="text-xs text-slate-400">Search issue<select onchange="s.search=this.value" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option value="none">No identified issue</option><option value="borderline">Borderline stop or search</option><option value="unlawful">Unlawful warrantless search</option></select></label><label class="text-xs text-slate-400">Evidence<select onchange="s.evidence=this.value" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option value="strong">Strong</option><option value="moderate">Moderate</option><option value="weak">Weak</option></select></label></div><div class="flex justify-end border-t border-court-border pt-4"><button onclick="arrest()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Initiate arrest &amp; charging review →</button></div>`)}
-function arrest(){s.phase=2;let x=c();s.bail=x.cls==='Civil Forfeiture'?'Released on citation (non-criminal)':x.cls==='Class A Felony'?'Cash bail set by court':s.prior==='none'&&x.severity<4.5?'Signature bond (illustrative)':'Cash bond set by court';log(`Booking and complaint recorded in ${s.county} County for ${x.name}.`);log(`Initial appearance; ${s.bail}.`);render()}
-function phase2(){shell('Charging decision, counsel & bail hearing','Illustrative initial appearance and counsel selection; actual bail depends on individualized judicial findings.',`<div class="card rounded-xl p-4"><b class="text-rose-300">State charging analysis</b><p class="text-sm mt-2">Complaint alleges ${c().name} (${c().cite}), ${c().cls}. Maximum exposure: ${exposure()}.</p></div><div class="card rounded-xl p-4"><b class="text-amber-300">Bail determination</b><p class="text-sm mt-2">${s.bail}. The court considers statutory factors and case-specific circumstances; this simulation does not calculate real bail.</p></div><div><label class="text-xs text-amber-400 font-mono">LEGAL REPRESENTATION</label><div class="grid sm:grid-cols-3 gap-2 mt-2">${['State Public Defender','Private Counsel','Self-Represented'].map(v=>`<button onclick="s.counsel='${v}';render()" class="card rounded p-3 ${s.counsel===v?'selected':''}">${v}</button>`).join('')}</div></div><div class="flex justify-end"><button onclick="s.phase=3;log('Not-guilty plea entered; pretrial proceedings begin.');render()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Enter not-guilty plea →</button></div>`)}
-function phase3(){shell('Pretrial motions & plea resolution','Consider a suppression motion, then accept an illustrative plea or proceed to a simulated jury trial.',`<div class="card rounded-xl p-4"><b class="text-white">Motion to suppress evidence</b><p class="text-sm text-slate-400 mt-1">A motion may challenge the legality of a search; actual outcomes depend on law and the record.</p><button onclick="motion()" class="mt-3 rounded bg-slate-700 px-3 py-2 text-sm">${s.motion?'Motion decided: '+s.motion:'File and decide motion'}</button></div><div class="card rounded-xl p-4"><b class="text-amber-300">Illustrative plea offer</b><p class="text-sm mt-2">${s.prior==='none'&&c().severity<6?'Probation may be recommended for a qualifying lower-level felony.':'Reduced sentencing recommendation may be offered.'} A judge is not bound by a prosecutor’s recommendation.</p></div><div class="grid sm:grid-cols-2 gap-3"><button onclick="s.plea=true;log('Plea agreement accepted; proceeding to sentencing.');s.phase=5;render()" class="rounded-lg border border-emerald-500/50 bg-emerald-900/30 p-4 text-left"><b class="text-emerald-300">Accept plea → sentence</b><p class="text-xs mt-1">Resolve without trial</p></button><button onclick="s.phase=4;log('Plea offer rejected; case proceeds to simulated trial.');render()" class="rounded-lg border border-amber-500/50 bg-amber-900/20 p-4 text-left"><b class="text-amber-300">Reject offer → trial</b><p class="text-xs mt-1">Simulated jury outcome</p></button></div>`)}
-function motion(){let p=s.search==='unlawful'?.7:s.search==='borderline'?.4:.08;if(s.counsel==='Private Counsel')p+=.15;if(s.counsel==='Self-Represented')p-=.2;s.motion=Math.random()<p?'Granted (simulation)':'Denied (simulation)';log('Suppression motion '+s.motion.toLowerCase()+'.');render()}
-function phase4(){shell('Jury trial','This random outcome is only a game mechanic and has no predictive value.',`<div class="card rounded-xl p-5"><p class="text-sm">Admissible proof and the burden of proof beyond a reasonable doubt govern a real criminal trial. This simulation uses evidence strength and counsel selection to produce a fictional result.</p><button onclick="trial()" class="mt-4 rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Impanel jury &amp; deliver verdict</button></div>`)}
-function trial(){let chance=s.evidence==='strong'?.78:s.evidence==='moderate'?.52:.28;if(s.motion&&s.motion.startsWith('Granted'))chance-=.28;if(s.counsel==='Private Counsel')chance-=.08;if(s.counsel==='Self-Represented')chance+=.12;s.verdict=Math.random()<chance?'Guilty':Math.random()<.3?'Hung jury':'Not guilty';log('Simulated jury outcome: '+s.verdict+'.');s.phase=5;render()}
-function phase5(){if(s.verdict==='Not guilty'){shell('Judgment of acquittal','The simulation returns a not-guilty verdict; no sentence is imposed.',`<div class="rounded-xl bg-emerald-950/40 border border-emerald-500/40 p-5"><h3 class="text-xl font-bold text-emerald-300">NOT GUILTY</h3><p class="mt-2 text-sm">This fictional result is not legal advice or a prediction.</p></div><button onclick="reset()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Simulate another case</button>`);return}let x=c(),years=x.ic?Math.max(.5,Math.round(x.ic*(s.plea?.3:.5)*2)/2):0,prob=s.plea&&x.severity<6;let text=x.cls==='Civil Forfeiture'?'Civil forfeiture; no incarceration.':prob?'Illustrative probation recommendation; sentence is determined by the court.':years>1?`${years} years initial confinement plus extended supervision (illustrative).`:`${Math.round(years*12)} months county jail (illustrative).`;if(s.verdict==='Hung jury')text='Hung jury / mistrial; no conviction entered by this simulation.';shell('Disposition & Wisconsin DOC','Sentencing outcomes are fact-specific. This display simplifies Wisconsin law and must not be relied on.',`<div class="rounded-xl bg-amber-950/30 border border-amber-500/40 p-5"><span class="font-mono text-xs text-amber-400">${s.verdict?'SIMULATED '+s.verdict.toUpperCase():'PLEA DISPOSITION'}</span><h3 class="text-2xl font-bold text-white mt-2">${text}</h3><p class="text-sm text-slate-300 mt-3">${years>1?(s.sex==='Female'?'Taycheedah Correctional Institution':'Dodge Correctional Institution')+' is an illustrative intake reference only. Actual placement is determined by WI DOC.':''}</p></div><div class="card rounded p-4 text-sm"><b>Statutory reference:</b> ${x.cite} · ${x.cls}<p class="mt-2 text-slate-400">Actual penalties, eligibility, placement, and collateral consequences depend on current law and individual case facts.</p></div><button onclick="reset()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Design a new case</button>`)}
-reset();
-</script>
-<script>
-const addedCrimes=[
-{id:'homicide_int',name:'1st-Degree Intentional Homicide',cite:'Wis. Stat. § 940.01(1)(a)',cls:'Class A Felony',max:999,ic:999,es:0,severity:10,summary:'Intentional killing; life imprisonment, with extended-supervision eligibility determined under § 973.014.'},
-{id:'homicide_reck',name:'1st-Degree Reckless Homicide',cite:'Wis. Stat. § 940.02',cls:'Class B Felony',max:60,ic:40,es:20,severity:8.5,summary:'Recklessly causing death under circumstances showing utter disregard for human life.'},
-{id:'retail',name:'Retail Theft (under $500)',cite:'Wis. Stat. § 943.50',cls:'Class A Misdemeanor',max:.75,ic:.75,es:0,severity:1.8,summary:'Retail merchandise theft; county jail maximum and fine depend on statute.'},
-{id:'thc',name:'Possession of THC (2nd or subsequent)',cite:'Wis. Stat. § 961.41(3g)(e)',cls:'Class I Felony',max:3.5,ic:1.5,es:2,severity:2.5,summary:'Subsequent THC possession following a qualifying prior drug conviction.'},
-{id:'omvwoc',name:'Operating a Vehicle Without Owner Consent',cite:'Wis. Stat. § 943.23(2)',cls:'Class H Felony',max:6,ic:3,es:3,severity:4,summary:'Intentionally taking and driving a vehicle without the owner’s consent.'},
-{id:'ccw',name:'Carrying a Concealed Weapon Without a License',cite:'Wis. Stat. § 941.23',cls:'Class A Misdemeanor',max:.75,ic:.75,es:0,severity:2.2,summary:'Concealed carry without a valid license, subject to statutory exceptions.'}
-];
-crimes.push(...addedCrimes);
-const countyDetails={
-Milwaukee:'High-volume urban docket; diversion may be available for some nonviolent first offenses.',
-Dane:'Madison venue with treatment courts, restorative-justice options, and close evidentiary scrutiny.',
-Waukesha:'Strict suburban enforcement and higher cash-bail recommendations in some cases.',
-Brown:'Green Bay area; repeat OWI and drug-distribution cases receive focused enforcement.',
-Racine:'I-94 corridor jurisdiction with multi-agency drug and weapons cases.',
-Outagamie:'Fox Valley venue; Huber work release is used in some lower-level cases.',
-Kenosha:'Border county; flight-risk concerns may affect individual bail decisions.',
-Marathon:'Central Wisconsin venue with focus on drug and repeat OWI cases.'
-};
-const countyStaff={
-Milwaukee:{judges:['Hon. M. J. Kowalski','Hon. D. R. Shelton','Hon. E. T. Reyes'],prosecutors:['ADA R. Vance','ADA K. Lindstrom','ADA J. Morales'],lean:-.14,strict:.65},
-Dane:{judges:['Hon. S. C. Hendrickson','Hon. A. M. Bakke','Hon. L. V. Cho'],prosecutors:['ADA M. Sterling','ADA T. Okafor','ADA C. Gable'],lean:-.22,strict:.45},
-Waukesha:{judges:['Hon. P. W. Bauer','Hon. R. G. Halloway','Hon. K. L. Zimmerman'],prosecutors:['ADA B. Thornton','ADA S. Richter','ADA H. Novak'],lean:.22,strict:.86},
-Brown:{judges:['Hon. T. J. Vandenberg','Hon. C. M. Gauthier','Hon. N. R. Peltier'],prosecutors:['ADA D. Kaczmarek','ADA E. Broussard','ADA W. Falk'],lean:.08,strict:.72},
-Racine:{judges:['Hon. J. E. Sorenson','Hon. R. M. Delgado','Hon. G. A. Hoff'],prosecutors:['ADA L. Castellano','ADA P. Niemi','ADA R. Dupree'],lean:.04,strict:.75},
-Outagamie:{judges:['Hon. V. K. Beyer','Hon. M. D. Schultz','Hon. A. J. Krueger'],prosecutors:['ADA G. Mueller','ADA S. Behrens','ADA T. Larson'],lean:.06,strict:.68},
-Kenosha:{judges:['Hon. B. A. Schroeder','Hon. F. J. Rossi','Hon. M. E. Kerkman'],prosecutors:['ADA C. DeSantis','ADA K. Halverson','ADA R. Patel'],lean:.07,strict:.78},
-Marathon:{judges:['Hon. G. J. Strasser','Hon. L. K. Jacobson','Hon. M. B. Moran'],prosecutors:['ADA K. Wendorf','ADA J. Pohlman','ADA S. Zastrow'],lean:.11,strict:.70}
-};
-const facilityData={
-Male:{intake:'Dodge Correctional Institution',location:'Waupun, WI',max:['Waupun Correctional Institution','Green Bay Correctional Institution','Columbia Correctional Institution'],medium:['Oshkosh Correctional Institution','Racine Correctional Institution','Kettle Moraine Correctional Institution','Fox Lake Correctional Institution'],minimum:['Oakhill Correctional Institution','Thompson Correctional Center']},
-Female:{intake:'Taycheedah Correctional Institution',location:'Fond du Lac, WI',max:['Taycheedah Correctional Institution'],medium:['Taycheedah Correctional Institution'],minimum:['Taycheedah Correctional Institution']}
-};
-const originalReset=reset;
-function reset(){
-s={phase:1,county:'Milwaukee',crime:'armed_robbery',age:26,prior:'none',sex:'Male',weapon:false,domestic:false,school:false,hate:false,selfDefense:false,onSupervision:false,search:'none',miranda:'none',evidence:'strong',counsel:'Public Defender',judge:'',prosecutor:'',bail:'Pending',bailAmount:0,log:['Awaiting incident parameters and statutory offense selection.'],motionResults:[],motions:[],plea:false,verdict:null,strikes:[],jury:[],result:null};
-changeCounty(s.county,false);
-render();
-}
-function c(){return crimes.find(x=>x.id===s.crime)||crimes[0]}
-function penalty(){
-const x=c();let max=x.max,ic=x.ic,cls=x.cls,enhancers=[];
-if(s.weapon&&x.id==='burglary'){cls='Class E Felony';max=15;ic=10;enhancers.push('Armed burglary elevation (§ 943.10(2))')}
-else if(s.weapon&&x.cls.includes('Felony')&&x.cls!=='Class A Felony'){max+=5;ic+=5;enhancers.push('Dangerous weapon enhancer (§ 939.63)')}
-if(s.prior==='felony'&&x.cls.includes('Felony')&&x.cls!=='Class A Felony'){max+=4;ic+=4;enhancers.push('Habitual criminality repeater (§ 939.62)')}
-if(s.school&&x.id==='drug'){max+=5;ic+=5;enhancers.push('Drug-free zone enhancer (§ 961.49)')}
-if(s.hate&&x.cls!=='Civil Forfeiture'){max+=x.cls.includes('Felony')?5:1;ic+=x.cls.includes('Felony')?5:1;enhancers.push('Hate-crime enhancer (§ 939.645)')}
-return {max,ic,cls,enhancers,es:Math.max(0,max-ic)};
-}
-function exposure(){const p=penalty();return c().cls==='Civil Forfeiture'?'No incarceration; forfeiture and license revocation':p.cls==='Class A Felony'?'Life imprisonment (ES eligibility determined by court)':`Up to ${p.max} years${p.cls.includes('Felony')?` (${p.ic} IC + ${p.es} ES)`: ' county jail'}`}
-function log(text){s.log.unshift(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+text)}
-function changeCounty(name,redraw=true){s.county=name;const staff=countyStaff[name];s.judge=staff.judges[Math.floor(Math.random()*staff.judges.length)];s.prosecutor=staff.prosecutors[Math.floor(Math.random()*staff.prosecutors.length)];if(redraw)render()}
-function evidenceMetrics(){
-let proof=70,leverage=20;
-if(s.evidence==='strong')proof+=18;
-if(s.evidence==='moderate')proof+=4;
-if(s.evidence==='weak'){proof-=22;leverage+=18}
-if(s.search==='unlawful'){proof-=10;leverage+=38}else if(s.search==='borderline')leverage+=20;
-if(s.miranda==='unwarned'){proof-=8;leverage+=22}
-if(s.selfDefense){proof-=12;leverage+=24}
-if(s.phase>=2){if(s.counsel==='Private Counsel')leverage+=14;if(s.counsel==='Self-Represented'){leverage-=22;proof+=12}}
-if(s.motionResults.suppress4){proof-=42;leverage+=25}
-if(s.motionResults.suppress5){proof-=20;leverage+=12}
-return {proof:Math.max(8,Math.min(98,Math.round(proof))),leverage:Math.max(5,Math.min(95,Math.round(leverage)))}
-}
-function sidebar(){
-const p=penalty(),x=c();
-document.querySelector('#case').textContent='2026'+(x.cls==='Civil Forfeiture'?'TR':p.cls.includes('Misdemeanor')?'CM':'CF')+'001409';
-document.querySelector('#countyLabel').textContent=s.county+' County';
-document.querySelector('#judge').textContent=s.judge;
-document.querySelector('#prosecutor').textContent=s.prosecutor;
-document.querySelector('#defense').textContent=s.phase===1?'To be appointed':s.counsel;
-document.querySelector('#profile').textContent=`Age ${s.age} · ${s.sex} · ${s.prior==='none'?'No priors':s.prior}${s.onSupervision?' · On supervision':''}`;
-document.querySelector('#jurisdiction').textContent=s.age<17?'Juvenile / waiver review':'Adult circuit court';
-document.querySelector('#charge').textContent=x.name+' · '+x.cite+(p.enhancers.length?' · '+p.enhancers.join(', '):'');
-document.querySelector('#exposure').textContent=exposure();
-document.querySelector('#bail').textContent=s.bail;
-const metrics=evidenceMetrics();document.querySelector('#evidenceValue').textContent=metrics.proof+'%';document.querySelector('#defenseValue').textContent=metrics.leverage+'%';document.querySelector('#evidenceBar').style.width=metrics.proof+'%';document.querySelector('#defenseBar').style.width=metrics.leverage+'%';
-document.querySelector('#status').textContent=['','OFFENSE DESIGN','ARREST & BAIL','MOTIONS & PLEA','TRIAL','SENTENCE & DOC'][s.phase];
-document.querySelector('#steps').textContent=`PHASE 0${s.phase} / 05`;
-document.querySelector('#log').innerHTML=s.log.map(v=>`<div class="border-l-2 border-amber-500 pl-2 py-1">${v}</div>`).join('');
-}
-function shell(title,sub,content){document.querySelector('#stage').innerHTML=`<div class="panel rounded-xl p-5 sm:p-6 fade space-y-5"><div class="border-b border-court-border pb-4"><span class="font-mono text-xs uppercase text-amber-400">Phase 0${s.phase} // Wisconsin circuit court</span><h2 class="text-xl sm:text-2xl font-bold text-white mt-1">${title}</h2><p class="text-sm text-slate-400 mt-1">${sub}</p></div>${content}</div>`;sidebar()}
-function render(){({1:phase1,2:phase2,3:phase3,4:phase4,5:phase5}[s.phase]||phase1)()}
-function phase1(){
-shell('Configure offense, venue & legal modifiers','Build a fictional fact pattern using Wisconsin offenses, county venue, defendant history, evidence, and statutory modifiers.',`
-<div><label class="text-xs text-amber-400 font-mono">1. COUNTY / VENUE</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">${counties.map(v=>`<button onclick="changeCounty('${v}')" class="card rounded-lg p-2 text-sm ${s.county===v?'selected':''}">${v}</button>`).join('')}</div><p class="text-xs text-slate-400 mt-2">${s.county} County: ${countyDetails[s.county]}</p></div>
-<div><label class="text-xs text-amber-400 font-mono">2. WISCONSIN OFFENSE</label><div class="grid sm:grid-cols-2 gap-2 mt-2">${crimes.map(v=>`<button onclick="s.crime='${v.id}';render()" class="card rounded-lg p-3 text-left ${s.crime===v.id?'selected':''}"><b class="text-sm text-white">${v.name}</b><div class="text-xs text-amber-400 font-mono mt-1">${v.cls} · ${v.cite}</div><p class="text-xs text-slate-400 mt-1">${v.summary||'Statutory elements and penalties depend on the specific allegations and facts.'}</p></button>`).join('')}</div></div>
-<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-slate-400">Age<input type="number" min="14" max="90" value="${s.age}" onchange="s.age=Math.max(14,Math.min(90,+this.value||17));render()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"></label><label class="text-xs text-slate-400">DOC intake profile<select onchange="s.sex=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option ${s.sex==='Male'?'selected':''}>Male</option><option ${s.sex==='Female'?'selected':''}>Female</option></select></label><label class="text-xs text-slate-400 sm:col-span-2">Prior record<select onchange="s.prior=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option value="none" ${s.prior==='none'?'selected':''}>No prior record</option><option value="misdemeanor" ${s.prior==='misdemeanor'?'selected':''}>Prior misdemeanors</option><option value="felony" ${s.prior==='felony'?'selected':''}>Prior felony / repeater</option></select></label></div>
-<div class="card rounded-xl p-4 grid sm:grid-cols-2 gap-3 text-sm"><label><input type="checkbox" ${s.weapon?'checked':''} onchange="s.weapon=this.checked;render()"> Dangerous weapon (§ 939.63)</label><label><input type="checkbox" ${s.domestic?'checked':''} onchange="s.domestic=this.checked"> Domestic-abuse context (§ 968.075)</label><label><input type="checkbox" ${s.school?'checked':''} onchange="s.school=this.checked;sidebar()"> School/park zone drug offense (§ 961.49)</label><label><input type="checkbox" ${s.hate?'checked':''} onchange="s.hate=this.checked;sidebar()"> Hate-crime enhancer (§ 939.645)</label><label><input type="checkbox" ${s.selfDefense?'checked':''} onchange="s.selfDefense=this.checked"> Self-defense / privilege claimed (§ 939.48)</label><label><input type="checkbox" ${s.onSupervision?'checked':''} onchange="s.onSupervision=this.checked;sidebar()"> Currently on DOC supervision / possible hold</label></div>
-<div class="card rounded-xl p-4 grid sm:grid-cols-3 gap-3 text-xs"><label>4th Amendment<select onchange="s.search=this.value" class="block w-full mt-1 bg-court-bg p-2 rounded"><option value="none">No identified issue</option><option value="borderline">Borderline Terry stop</option><option value="unlawful">Unlawful warrantless search</option></select></label><label>Miranda<select onchange="s.miranda=this.value" class="block w-full mt-1 bg-court-bg p-2 rounded"><option value="none">Warnings given / no custodial issue</option><option value="unwarned">Custodial interrogation without warnings</option></select></label><label>Physical evidence<select onchange="s.evidence=this.value" class="block w-full mt-1 bg-court-bg p-2 rounded"><option value="strong">Strong</option><option value="moderate">Moderate</option><option value="weak">Weak</option></select></label></div>
-<div class="flex justify-end border-t border-court-border pt-4"><button onclick="arrest()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Initiate arrest &amp; charging review →</button></div>`);
-}
-function arrest(){s.phase=2;const p=penalty(),x=c();s.bail=x.cls==='Civil Forfeiture'?'Released on citation (non-criminal)':s.onSupervision?'Cash bond plus DOC revocation hold':p.cls==='Class A Felony'?'High cash bail (illustrative)':s.prior==='none'&&x.severity<4.5?'Signature bond (illustrative)':'Cash bond (illustrative)';log(`Booking at ${s.county} County; complaint alleges ${x.name}.`);log(`Initial appearance under Ch. 970; bail status: ${s.bail}.`);render()}
-function phase2(){shell('Arrest, charging, counsel & bail','Initial appearance, charging review, concurrent jurisdiction and bail are modeled for education only.',`<div class="grid md:grid-cols-2 gap-3"><div class="card rounded p-4"><b class="text-rose-300">State charging analysis</b><p class="text-sm mt-2">${c().name} (${c().cite}) · ${penalty().cls}. ${penalty().enhancers.join('; ')}</p><p class="text-xs text-slate-400 mt-2">Venue: ${s.county} County. ${countyDetails[s.county]}</p></div><div class="card rounded p-4"><b class="text-amber-300">Federal overlap / bail</b><p class="text-sm mt-2">${['felon_gun','drug','armed_robbery'].includes(c().id)?'Concurrent federal review may be possible depending on facts and charging discretion.':'No specific federal trigger is modeled for this offense.'} Bail: ${s.bail}.</p></div></div><div><label class="text-xs text-amber-400 font-mono">COUNSEL</label><div class="grid sm:grid-cols-3 gap-2 mt-2">${['State Public Defender','Private Counsel','Self-Represented'].map(v=>`<button onclick="s.counsel='${v}';render()" class="card rounded p-3 ${s.counsel===v?'selected':''}">${v}</button>`).join('')}</div></div><div class="flex justify-end"><button onclick="s.phase=3;log('Not-guilty plea entered; pretrial proceedings begin.');render()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Enter not-guilty plea →</button></div>`)}
-function phase3(){shell('Pretrial motions & plea negotiations','File suppression motions, review an illustrative plea recommendation, then resolve or proceed to jury selection.',`<div class="grid md:grid-cols-2 gap-3">${[['suppress4','4th Amendment suppression','Challenges search, stop, seizure, or warrant.'],['suppress5','Miranda / statement suppression','Challenges custodial statements and warnings.'],['probable','Dismiss/reduce charge or enhancer','Challenges the factual basis for charge or penalty enhancer.']].map(([id,title,desc])=>`<div class="card rounded p-4"><b>${title}</b><p class="text-xs text-slate-400 mt-1">${desc}</p><button onclick="fileMotion('${id}')" class="mt-3 rounded bg-slate-700 px-3 py-2 text-xs">${s.motions.includes(id)?(s.motionResults[id]?'Granted':'Denied'):'File motion'}</button></div>`).join('')}</div><div class="card rounded p-4"><b class="text-amber-300">Illustrative DA plea offer</b><p class="text-sm mt-2">${s.motionResults.suppress4||s.motionResults.suppress5?'Suppression ruling changes the modeled evidence strength; a reduced charge or probation recommendation may be offered.':s.prior==='none'&&c().severity<6?'Probation may be recommended for some lower-level first offenses.':'Reduced charge, enhancer dismissal, or capped sentencing recommendation may be offered.'}</p><p class="text-xs text-slate-400 mt-2">Sentencing recommendations do not bind the judge. This is not a real plea prediction.</p></div><div class="grid sm:grid-cols-2 gap-3"><button onclick="s.plea=true;log('Plea accepted; proceeding to sentencing.');s.phase=5;render()" class="rounded-lg border border-emerald-500/50 bg-emerald-900/30 p-4 text-left"><b class="text-emerald-300">Accept illustrative plea → sentence</b></button><button onclick="s.phase=4;makeJury();log('Plea offer rejected; voir dire begins.');render()" class="rounded-lg border border-amber-500/50 bg-amber-900/20 p-4 text-left"><b class="text-amber-300">Reject offer → jury trial</b></button></div>`)}
-function fileMotion(id){if(s.motions.includes(id))return;s.motions.push(id);let chance=id==='suppress4'?(s.search==='unlawful'?.74:s.search==='borderline'?.42:.08):id==='suppress5'?(s.miranda==='unwarned'?.78:.1):(s.evidence==='weak'?.32:.06);if(s.counsel==='Private Counsel')chance+=.16;if(s.counsel==='Self-Represented')chance-=.25;s.motionResults[id]=Math.random()<chance;log(`${id} motion ${s.motionResults[id]?'granted':'denied'} (simulation).`);render()}
-function makeJury(){const roles=['Retired Police Sergeant','Public School Teacher','Small Business Owner','Registered Nurse','Software Engineer','Insurance Adjuster','Social Worker','Manufacturing Supervisor','Graduate Student','Accountant','Correctional Officer','Graphic Designer','Bank Manager','Union Electrician','Parent','Paralegal'];s.jury=roles.map((role,i)=>({id:i+1,role,bias:(i%3===0?.18:i%3===1?-.14:.02)+(s.county==='Dane'?-.07:s.county==='Waukesha'?.06:0)})).sort(()=>Math.random()-.5);s.strikes=[]}
-function phase4(){shell('Voir dire & jury trial','Select up to four peremptory strikes, then simulate a verdict. A real jury and court do not work this way.',`<p class="text-xs text-slate-400">Peremptory strike limit shown: 4. Juror stereotypes are fictional and not a basis for real jury decisions.</p><div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">${s.jury.map(j=>`<button onclick="strike(${j.id})" class="card rounded p-3 text-left ${s.strikes.includes(j.id)?'selected':''}"><b class="text-sm">${j.role}</b><div class="text-xs text-slate-400 mt-1">${s.strikes.includes(j.id)?'STRUCK':j.bias>.1?'State-leaning simulation':j.bias<-.1?'Defense-leaning simulation':'Balanced simulation'}</div></button>`).join('')}</div><p class="text-xs text-amber-300">Strikes: ${s.strikes.length} / 4</p><button onclick="trial()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Impanel remaining jury &amp; deliver verdict</button>`)}
-function strike(id){if(s.strikes.includes(id))s.strikes=s.strikes.filter(v=>v!==id);else if(s.strikes.length<4)s.strikes.push(id);render()}
-function trial(){const jury=s.jury.filter(j=>!s.strikes.includes(j.id)).slice(0,12),bias=jury.reduce((a,j)=>a+j.bias,0)/jury.length;let chance=s.evidence==='strong'?.78:s.evidence==='moderate'?.52:.28;if(s.motionResults.suppress4)chance-=.35;if(s.motionResults.suppress5)chance-=.16;if(s.selfDefense)chance-=.15;if(s.counsel==='Private Counsel')chance-=.08;if(s.counsel==='Self-Represented')chance+=.12;chance+=bias;s.verdict=Math.random()>chance+.1?'Not guilty':Math.random()>chance?'Hung jury':'Guilty';log('Simulated jury verdict: '+s.verdict+'.');s.phase=5;render()}
-function phase5(){
-if(s.verdict==='Not guilty'){shell('Judgment of acquittal','No sentence is imposed in this simulated acquittal.',`<div class="card rounded-xl p-5 border-emerald-500"><h3 class="text-xl text-emerald-300 font-bold">NOT GUILTY</h3><p class="text-sm mt-2">Judgment of acquittal in this simulation. A separate supervision matter may remain.</p></div><button onclick="reset()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">New case</button>`);return}
-const x=c(),p=penalty(),hung=s.verdict==='Hung jury';let ic=p.cls==='Class A Felony'?(s.plea?28:36):s.plea?Math.max(0,Math.round(p.ic*.3*2)/2):Math.max(0,Math.round(p.ic*.5*2)/2),es=p.cls==='Class A Felony'?999:p.es*.5,prob=s.plea&&p.cls!=='Class A Felony'&&x.severity<6;let prison=!hung&&(p.cls==='Class A Felony'||ic>1);let facility=facilityData[s.sex];let level=ic>=12||x.severity>=8?'max':ic>=3||x.severity>=5?'medium':'minimum';let placement=facility[level][Math.floor(Math.random()*facility[level].length)];
-let outcome=hung?'Hung jury / mistrial; no conviction entered by this simulation.':x.cls==='Civil Forfeiture'?'Civil forfeiture; no incarceration.':prob?'Illustrative probation recommendation; actual disposition is judicial.':p.cls==='Class A Felony'?`Life imprisonment; ES eligibility after ${ic} years (illustrative).`:prison?`${ic} years initial confinement + ${es} years extended supervision (illustrative).`:`${Math.round(ic*12)} months county jail (illustrative).`;
-shell('Sentence & Wisconsin DOC placement','Truth-in-sentencing and DOC placement are simplified for this educational simulation.',`<div class="rounded-xl bg-amber-950/30 border border-amber-500/40 p-5"><span class="font-mono text-xs text-amber-400">${s.verdict?'SIMULATED '+s.verdict.toUpperCase():'PLEA DISPOSITION'}</span><h3 class="text-2xl font-bold text-white mt-2">${outcome}</h3><p class="text-sm mt-2 text-slate-300">${p.cls} · statutory ceiling ${exposure()}</p></div>${prison?`<div class="grid sm:grid-cols-2 gap-3"><div class="card rounded p-4"><span class="text-xs text-amber-300 font-mono">DOC INTAKE / ASSESSMENT</span><h4 class="font-bold mt-2">${facility.intake}</h4><p class="text-xs text-slate-400">${facility.location}; reception and classification precede permanent placement.</p></div><div class="card rounded p-4"><span class="text-xs text-amber-300 font-mono">ILLUSTRATIVE PLACEMENT</span><h4 class="font-bold mt-2">${placement}</h4><p class="text-xs text-slate-400">${level} security category is illustrative only; DOC determines actual placement.</p></div></div>`:''}<div class="grid sm:grid-cols-3 gap-3 text-xs"><div class="card rounded p-3"><b>ERP / treatment programs</b><p class="text-slate-400 mt-1">${prison&&['Class D Felony','Class E Felony','Class F Felony','Class G Felony','Class H Felony','Class I Felony'].includes(p.cls)&&!s.weapon?'Potential program eligibility; statutory restrictions apply.':'Eligibility is limited and fact-specific.'}</p></div><div class="card rounded p-3"><b>Financial obligations</b><p class="text-slate-400 mt-1">Court costs, applicable surcharges and restitution may be ordered.</p></div><div class="card rounded p-3"><b>Collateral consequences</b><p class="text-slate-400 mt-1">Consequences vary by conviction and statute; consult qualified Wisconsin counsel.</p></div></div><div class="flex justify-between gap-2"><button onclick="s.phase=3;s.verdict=null;render()" class="rounded bg-slate-700 px-4 py-2 text-sm">← Return to plea / trial decision</button><button onclick="reset()" class="rounded-lg bg-amber-500 px-5 py-3 font-bold text-slate-950">Design new case</button></div>`);
-}
-reset();
-</script>
-</body></html>
+<body class="bg-court-bg text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Disclaimer & Statutory Status Header -->
+  <header class="border-b border-court-border bg-court-panel/95 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner">
+          <!-- Scales of Justice Inline SVG -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-white uppercase">State of Wisconsin // Circuit Court Terminal</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">WIS. STATS. CH. 939–973</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-mono">Truth-in-Sentencing (§ 973.01) &bull; WI DOC Classification Engine &bull; CCAP Simulation</p>
+        </div>
+      </div>
+
+      <!-- Phase Stepper Indicator -->
+      <nav aria-label="Simulation Phases" class="flex items-center gap-1 sm:gap-2 text-xs font-mono overflow-x-auto py-1">
+        <span id="nav-step-1" class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold whitespace-nowrap">01. OFFENSE DESIGN</span>
+        <span class="text-slate-600">&rarr;</span>
+        <span id="nav-step-2" class="px-2.5 py-1 rounded-md bg-court-card text-slate-500 border border-court-border whitespace-nowrap">02. ARREST &amp; BAIL</span>
+        <span class="text-slate-600">&rarr;</span>
+        <span id="nav-step-3" class="px-2.5 py-1 rounded-md bg-court-card text-slate-500 border border-court-border whitespace-nowrap">03. MOTIONS &amp; PLEA</span>
+        <span class="text-slate-600">&rarr;</span>
+        <span id="nav-step-4" class="px-2.5 py-1 rounded-md bg-court-card text-slate-500 border border-court-border whitespace-nowrap">04. TRIAL</span>
+        <span class="text-slate-600">&rarr;</span>
+        <span id="nav-step-5" class="px-2.5 py-1 rounded-md bg-court-card text-slate-500 border border-court-border whitespace-nowrap">05. SENTENCE &amp; DOC</span>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="resetSimulation()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          New Case
+        </button>
+      </div>
+    </div>
+    <!-- Legal Disclaimer Bar -->
+    <div class="bg-slate-950/90 border-t border-slate-800/80 px-4 py-1 text-center">
+      <p class="text-[11px] text-slate-400">
+        <span class="text-amber-400 font-semibold">EDUCATIONAL STATUTORY SIMULATION:</span> Modeled on current Wisconsin Statutes, U.S. Constitutional precedent, and WI DOC policies. Outcomes reflect statutory formulas and statistical averages—not formal legal advice.
+      </p>
+    </div>
+  </header>
+
+  <!-- Main Responsive Layout: Left/Top Interactive Courtroom Stage + Right Persistent Case Dossier -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- MAIN STAGE (8 Columns on Desktop) -->
+    <section id="main-stage" class="lg:col-span-8 flex flex-col gap-5">
+      <!-- Dynamic Content Injected by JS -->
+    </section>
+
+    <!-- PERSISTENT CASE DOSSIER SIDEBAR (4 Columns on Desktop, Sticky & Scrollable) -->
+    <aside class="lg:col-span-4 lg:sticky lg:top-[84px] flex flex-col gap-4 max-h-[calc(100vh-105px)] overflow-y-auto pr-0.5">
+      
+      <!-- CCAP Case Header Card -->
+      <div class="glass-panel rounded-xl p-4 shadow-xl">
+        <div class="flex items-center justify-between border-b border-court-border pb-3 mb-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400 block">CCAP Circuit Court Record</span>
+            <h2 id="dossier-case-num" class="text-lg font-mono font-bold text-white tracking-tight">2026CF001409</h2>
+          </div>
+          <span id="dossier-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            PRE-CHARGING
+          </span>
+        </div>
+
+        <!-- Court Personnel & Venue Grid -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs mb-3">
+          <div class="bg-court-bg/70 p-2.5 rounded-lg border border-court-border/70">
+            <span class="text-[10px] text-slate-400 uppercase font-mono block">Venue / County</span>
+            <span id="dossier-county" class="font-semibold text-slate-100">Milwaukee County</span>
+          </div>
+          <div class="bg-court-bg/70 p-2.5 rounded-lg border border-court-border/70">
+            <span class="text-[10px] text-slate-400 uppercase font-mono block">Presiding Judge</span>
+            <span id="dossier-judge" class="font-semibold text-slate-100">Hon. M. J. Kowalski</span>
+          </div>
+          <div class="bg-court-bg/70 p-2.5 rounded-lg border border-court-border/70">
+            <span class="text-[10px] text-slate-400 uppercase font-mono block">Prosecutor (ADA)</span>
+            <span id="dossier-prosecutor" class="font-semibold text-slate-100">ADA R. Vance</span>
+          </div>
+          <div class="bg-court-bg/70 p-2.5 rounded-lg border border-court-border/70">
+            <span class="text-[10px] text-slate-400 uppercase font-mono block">Defense Counsel</span>
+            <span id="dossier-defense" class="font-semibold text-slate-300 italic">Unassigned</span>
+          </div>
+        </div>
+
+        <!-- Defendant Profile Summary -->
+        <div class="bg-court-bg/70 p-2.5 rounded-lg border border-court-border/70 text-xs mb-3 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] text-slate-400 uppercase font-mono block">Defendant Profile</span>
+            <span id="dossier-defendant" class="text-slate-200 font-medium">Age 26 (Male) &bull; No Prior Record</span>
+          </div>
+          <span id="dossier-jurisdiction" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">ADULT COURT</span>
+        </div>
+
+        <!-- Active Statutory Charges & Exposure -->
+        <div class="border-t border-court-border pt-3 mb-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Charging Information</span>
+            <span id="dossier-class-badge" class="text-[11px] font-mono font-bold text-rose-400">Class A Felony</span>
+          </div>
+          <div id="dossier-charges-list" class="space-y-1.5 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Maximum Statutory Exposure (Truth-in-Sentencing) -->
+        <div class="bg-rose-950/25 border border-rose-500/30 rounded-lg p-3 mb-3">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-rose-300 block mb-1">Max Statutory Exposure (§ 973.01)</span>
+          <div id="dossier-max-exposure" class="text-sm font-mono font-bold text-white">
+            Life Imprisonment (Mandatory)
+          </div>
+          <div id="dossier-exposure-breakdown" class="text-[11px] text-rose-200/80 font-mono mt-0.5">
+            Bifurcated ES eligibility determined at sentencing
+          </div>
+        </div>
+
+        <!-- Live Evidentiary & Conviction Probability Meters -->
+        <div class="space-y-2.5 pt-1 border-t border-court-border">
+          <div>
+            <div class="flex justify-between text-[11px] font-mono mb-1">
+              <span class="text-slate-400">State's Admissible Evidence</span>
+              <span id="meter-evidence-val" class="text-amber-400 font-semibold">72%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="meter-evidence-bar" class="h-full bg-gradient-to-r from-amber-600 to-amber-400 stat-bar-fill" style="width: 72%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-mono mb-1">
+              <span class="text-slate-400">Defense Constitutional Leverage</span>
+              <span id="meter-defense-val" class="text-emerald-400 font-semibold">25%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="meter-defense-bar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 stat-bar-fill" style="width: 25%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="text-slate-400 font-mono text-[11px]">Bail / Custody Status:</span>
+            <span id="dossier-bail" class="font-mono font-semibold text-slate-200">Pending Intake</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Courtroom Docket / Procedural Log -->
+      <div class="glass-panel rounded-xl p-4 flex-1 flex flex-col min-h-[180px]">
+        <div class="flex items-center justify-between border-b border-court-border pb-2 mb-2.5">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live Court Docket Log
+          </span>
+          <span class="text-[10px] font-mono text-slate-500">WIS. STAT. CH. 971</span>
+        </div>
+        <div id="docket-log" class="space-y-2 overflow-y-auto max-h-[240px] text-xs font-mono pr-1">
+          <div class="text-slate-400 border-l-2 border-amber-500/60 pl-2 py-0.5">
+            <span class="text-amber-400">[INIT]</span> Awaiting incident parameters &amp; statutory offense selection...
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Custom Non-Blocking Toast / Modal Notification Box -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm glass-panel border-amber-500/50 rounded-xl p-3.5 shadow-2xl fade-in">
+    <div class="flex items-start gap-2.5">
+      <span class="text-amber-400 mt-0.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+      </span>
+      <div class="text-xs text-slate-200" id="toast-message">Notification</div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // WISCONSIN STATUTES, COUNTIES, PENALTY CLASSES & WI DOC DATABASE
+    // =========================================================================
+
+    const WI_COUNTIES = [
+      {
+        id: 'milwaukee',
+        name: 'Milwaukee County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Milwaukee County Criminal Justice Facility (CJF)',
+        daAggression: 0.72, // Selective on low-level, tough on violent/gun crimes
+        bailStrictness: 0.65,
+        juryLean: -0.14, // Slightly more skeptical of police/state (- favors defense)
+        judges: ['Hon. M. J. Kowalski', 'Hon. D. R. Shelton', 'Hon. E. T. Reyes'],
+        prosecutors: ['ADA R. Vance', 'ADA K. Lindstrom', 'ADA J. Morales'],
+        notes: 'High-volume urban docket. Heavy focus on firearm/violent felonies; diversion/deferred prosecution often available for non-violent 1st offenses.'
+      },
+      {
+        id: 'dane',
+        name: 'Dane County',
+        district: 'Western District of WI (Federal)',
+        jail: 'Dane County Jail (Public Safety Building)',
+        daAggression: 0.55,
+        bailStrictness: 0.45,
+        juryLean: -0.22, // Progressive/defense-favorable jury pool
+        judges: ['Hon. S. C. Hendrickson', 'Hon. A. M. Bakke', 'Hon. L. V. Cho'],
+        prosecutors: ['ADA M. Sterling', 'ADA T. Okafor', 'ADA C. Gable'],
+        notes: 'Madison venue. Emphasis on restorative justice, treatment courts, and signature bonds for non-violent offenses. High evidentiary scrutiny from juries.'
+      },
+      {
+        id: 'waukesha',
+        name: 'Waukesha County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Waukesha County Jail',
+        daAggression: 0.88,
+        bailStrictness: 0.86,
+        juryLean: 0.22, // Law-and-order pro-prosecution jury lean
+        judges: ['Hon. P. W. Bauer', 'Hon. R. G. Halloway', 'Hon. K. L. Zimmerman'],
+        prosecutors: ['ADA B. Thornton', 'ADA S. Richter', 'ADA H. Novak'],
+        notes: 'Strict suburban enforcement. High cash bail requests, conservative sentencing recommendations, and tough prosecution on OWI, narcotics, and property offenses.'
+      },
+      {
+        id: 'brown',
+        name: 'Brown County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Brown County Jail (Green Bay)',
+        daAggression: 0.78,
+        bailStrictness: 0.72,
+        juryLean: 0.08,
+        judges: ['Hon. T. J. Vandenberg', 'Hon. C. M. Gauthier', 'Hon. N. R. Peltier'],
+        prosecutors: ['ADA D. Kaczmarek', 'ADA E. Broussard', 'ADA W. Falk'],
+        notes: 'Green Bay metro area. Balanced Northeast WI docket with strict enforcement on repeat OWI and methamphetamine distribution.'
+      },
+      {
+        id: 'racine',
+        name: 'Racine County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Racine County Jail',
+        daAggression: 0.80,
+        bailStrictness: 0.75,
+        juryLean: 0.04,
+        judges: ['Hon. J. E. Sorenson', 'Hon. R. M. Delgado', 'Hon. G. A. Hoff'],
+        prosecutors: ['ADA L. Castellano', 'ADA P. Niemi', 'ADA R. Dupree'],
+        notes: 'I-94 corridor jurisdiction. Frequent multi-jurisdictional drug/weapon interdiction cases and firm cash bond schedules.'
+      },
+      {
+        id: 'outagamie',
+        name: 'Outagamie County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Outagamie County Jail (Appleton)',
+        daAggression: 0.75,
+        bailStrictness: 0.68,
+        juryLean: 0.06,
+        judges: ['Hon. V. K. Beyer', 'Hon. M. D. Schultz', 'Hon. A. J. Krueger'],
+        prosecutors: ['ADA G. Mueller', 'ADA S. Behrens', 'ADA T. Larson'],
+        notes: 'Fox Valley jurisdiction. Structured plea guidelines and strong utilization of Huber work-release jail sentences for misdemeanors/Class H-I felonies.'
+      },
+      {
+        id: 'kenosha',
+        name: 'Kenosha County',
+        district: 'Eastern District of WI (Federal)',
+        jail: 'Kenosha County Detention Center',
+        daAggression: 0.82,
+        bailStrictness: 0.78,
+        juryLean: 0.07,
+        judges: ['Hon. B. A. Schroeder', 'Hon. F. J. Rossi', 'Hon. M. E. Kerkman'],
+        prosecutors: ['ADA C. DeSantis', 'ADA K. Halverson', 'ADA R. Patel'],
+        notes: 'Border county with Illinois. High cash bail for out-of-state flight risks and aggressive prosecution of firearm and retail theft offenses.'
+      },
+      {
+        id: 'marathon',
+        name: 'Marathon County',
+        district: 'Western District of WI (Federal)',
+        jail: 'Marathon County Jail (Wausau)',
+        daAggression: 0.77,
+        bailStrictness: 0.70,
+        juryLean: 0.11,
+        judges: ['Hon. G. J. Strasser', 'Hon. L. K. Jacobson', 'Hon. M. B. Moran'],
+        prosecutors: ['ADA K. Wendorf', 'ADA J. Pohlman', 'ADA S. Zastrow'],
+        notes: 'Central/Northwoods hub. Heavy focus on Ch. 961 methamphetamine cases and repeat OWI offenses.'
+      }
+    ];
+
+    // Wisconsin Bifurcated Felony & Misdemeanor Statutory Limits (Wis. Stat. § 939.50, § 939.51, § 973.01)
+    const WI_PENALTY_CLASSES = {
+      'Class A Felony': { totalYears: 999, maxIC: 999, maxES: 0, fine: 0, isFelony: true, label: 'Life Imprisonment (Wis. Stat. § 939.50(3)(a))' },
+      'Class B Felony': { totalYears: 60, maxIC: 40, maxES: 20, fine: 0, isFelony: true, label: 'Up to 60 Yrs (Max 40 Yrs IC + 20 Yrs ES)' },
+      'Class C Felony': { totalYears: 40, maxIC: 25, maxES: 15, fine: 100000, isFelony: true, label: 'Up to 40 Yrs (Max 25 Yrs IC + 15 Yrs ES) & $100k Fine' },
+      'Class D Felony': { totalYears: 25, maxIC: 15, maxES: 10, fine: 100000, isFelony: true, label: 'Up to 25 Yrs (Max 15 Yrs IC + 10 Yrs ES) & $100k Fine' },
+      'Class E Felony': { totalYears: 15, maxIC: 10, maxES: 5, fine: 50000, isFelony: true, label: 'Up to 15 Yrs (Max 10 Yrs IC + 5 Yrs ES) & $50k Fine' },
+      'Class F Felony': { totalYears: 12.5, maxIC: 7.5, maxES: 5, fine: 25000, isFelony: true, label: 'Up to 12.5 Yrs (Max 7.5 Yrs IC + 5 Yrs ES) & $25k Fine' },
+      'Class G Felony': { totalYears: 10, maxIC: 5, maxES: 5, fine: 25000, isFelony: true, label: 'Up to 10 Yrs (Max 5 Yrs IC + 5 Yrs ES) & $25k Fine' },
+      'Class H Felony': { totalYears: 6, maxIC: 3, maxES: 3, fine: 10000, isFelony: true, label: 'Up to 6 Yrs (Max 3 Yrs IC + 3 Yrs ES) & $10k Fine' },
+      'Class I Felony': { totalYears: 3.5, maxIC: 1.5, maxES: 2, fine: 10000, isFelony: true, label: 'Up to 3.5 Yrs (Max 1.5 Yrs IC + 2 Yrs ES) & $10k Fine' },
+      'Class A Misdemeanor': { totalYears: 0.75, maxIC: 0.75, maxES: 0, fine: 10000, isFelony: false, label: 'Up to 9 Months County Jail & $10,000 Fine (§ 939.51)' },
+      'Class B Misdemeanor': { totalYears: 0.25, maxIC: 0.25, maxES: 0, fine: 1000, isFelony: false, label: 'Up to 90 Days County Jail & $1,000 Fine (§ 939.51)' },
+      'Civil Forfeiture': { totalYears: 0, maxIC: 0, maxES: 0, fine: 300, isFelony: false, label: 'Non-Criminal Forfeiture ($150–$300) + 6–9 Mo Revocation' }
+    };
+
+    const WI_CRIMES = [
+      // Homicide & Violent
+      {
+        id: 'homicide_1st_int',
+        category: 'Homicide & Violent Felonies',
+        name: '1st-Degree Intentional Homicide',
+        statute: 'Wis. Stat. § 940.01(1)(a)',
+        penaltyClass: 'Class A Felony',
+        elements: 'Causing the death of another human being with intent to kill that person or another.',
+        juvenileOriginalJur: true, // § 938.183 original adult jurisdiction at age 10+
+        allowsWeaponEnhancer: false, // Already baked into lethal act or separate count
+        federalTriggerRisk: 0.15,
+        baseSeverity: 10,
+        realWorldAvgIC: 38, // Parole/ES eligibility typically set around 30-45 yrs or Life w/o ES
+        summary: 'Carries a mandatory Life sentence under § 939.50(3)(a). Under § 973.014(1g), the judge decides whether the defendant is eligible for Extended Supervision after 20 years, at a later set date, or never.'
+      },
+      {
+        id: 'homicide_1st_reck',
+        category: 'Homicide & Violent Felonies',
+        name: '1st-Degree Reckless Homicide (incl. Len Bias Drug Delivery)',
+        statute: 'Wis. Stat. § 940.02(1) / (2)(a)',
+        penaltyClass: 'Class B Felony',
+        elements: 'Recklessly causing death under circumstances showing utter disregard for human life (or delivering fatal Schedule I/II narcotic).',
+        juvenileOriginalJur: true,
+        allowsWeaponEnhancer: true,
+        federalTriggerRisk: 0.30,
+        baseSeverity: 8.5,
+        realWorldAvgIC: 16.5,
+        summary: 'Frequently charged in both fatal reckless shootings and fatal fentanyl/heroin deliveries ("Len Bias" law, § 940.02(2)(a)).'
+      },
+      {
+        id: 'armed_robbery',
+        category: 'Homicide & Violent Felonies',
+        name: 'Armed Robbery',
+        statute: 'Wis. Stat. § 943.32(2)',
+        penaltyClass: 'Class C Felony',
+        elements: 'Taking property from the person/presence of owner by use or threat of force with a dangerous weapon.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false, // Weapon is an essential element of § 943.32(2)
+        federalTriggerRisk: 0.35, // Hobbs Act if commercial business
+        baseSeverity: 7.5,
+        realWorldAvgIC: 8.2,
+        summary: 'Qualifies as a "violent crime" under the 2023 Wisconsin constitutional bail amendment, allowing judges to consider past violent convictions and public safety in setting high cash bail.'
+      },
+      {
+        id: 'agg_battery',
+        category: 'Homicide & Violent Felonies',
+        name: 'Aggravated Battery (Intent to Cause Great Bodily Harm)',
+        statute: 'Wis. Stat. § 940.19(5)',
+        penaltyClass: 'Class E Felony',
+        elements: 'Causing great bodily harm to another by an act done with intent to cause great bodily harm.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: true,
+        federalTriggerRisk: 0.05,
+        baseSeverity: 6.2,
+        realWorldAvgIC: 3.8,
+        summary: 'Subject to § 939.63 Dangerous Weapon enhancer (+5 years max IC) if a firearm, knife, or blunt weapon was used.'
+      },
+
+      // Property & Financial
+      {
+        id: 'burglary_dwelling',
+        category: 'Property & Financial Offenses',
+        name: 'Burglary of a Building or Dwelling',
+        statute: 'Wis. Stat. § 943.10(1m)(a)',
+        penaltyClass: 'Class F Felony',
+        elements: 'Intentionally entering a building or dwelling without consent of the person in lawful possession with intent to steal or commit a felony.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: true, // Note: § 943.10(2) elevates to Class E if armed
+        federalTriggerRisk: 0.05,
+        baseSeverity: 5.0,
+        realWorldAvgIC: 2.4,
+        summary: 'Elevates to a Class E Felony under § 943.10(2)(a) if the defendant arms themselves with a dangerous weapon while inside or enters armed.'
+      },
+      {
+        id: 'felony_theft',
+        category: 'Property & Financial Offenses',
+        name: 'Theft / Embezzlement (> $10,000 Value)',
+        statute: 'Wis. Stat. § 943.20(1)(a) & (3)(c)',
+        penaltyClass: 'Class G Felony',
+        elements: 'Intentionally taking and carrying away movable property exceeding $10,000 in value without consent and with intent to permanently deprive.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.15,
+        baseSeverity: 4.2,
+        realWorldAvgIC: 1.5,
+        summary: 'Often results in probation with conditional jail time and mandatory victim restitution under Wis. Stat. § 973.20 for first-time offenders.'
+      },
+      {
+        id: 'omvwoc',
+        category: 'Property & Financial Offenses',
+        name: 'Operating Vehicle Without Owner\'s Consent (Joyriding/Auto Theft)',
+        statute: 'Wis. Stat. § 943.23(2)',
+        penaltyClass: 'Class H Felony',
+        elements: 'Intentionally taking and driving any vehicle without the consent of the owner.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: true,
+        federalTriggerRisk: 0.05,
+        baseSeverity: 4.0,
+        realWorldAvgIC: 1.2,
+        summary: 'Heavily prosecuted in Milwaukee, Racine, and Kenosha counties; judges frequently impose conditional jail time or short initial confinement for repeat offenders.'
+      },
+      {
+        id: 'retail_theft_misd',
+        category: 'Property & Financial Offenses',
+        name: 'Retail Theft (< $500 Merchandise)',
+        statute: 'Wis. Stat. § 943.50(1m)(b) & (4)(a)',
+        penaltyClass: 'Class A Misdemeanor',
+        elements: 'Intentionally altering price tags, concealing, or carrying away merchandise held for resale valued at $500 or less.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: true,
+        federalTriggerRisk: 0.0,
+        baseSeverity: 1.8,
+        realWorldAvgIC: 0.1,
+        summary: 'Misdemeanor offense handled in County Jail (up to 9 months). Often resolved via fine, community service, restitution, or short Huber work-release jail.'
+      },
+
+      // Controlled Substances (Ch. 961)
+      {
+        id: 'pwitd_meth_fent',
+        category: 'Controlled Substances (Wis. Stat. Ch. 961)',
+        name: 'Possession w/ Intent to Deliver Methamphetamine / Fentanyl (10–50g)',
+        statute: 'Wis. Stat. § 961.41(1m)(e)3 / (dm)',
+        penaltyClass: 'Class D Felony',
+        elements: 'Knowingly possessing 10g to 50g of methamphetamine or fentanyl analogues with intent to manufacture, distribute, or deliver.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: true,
+        federalTriggerRisk: 0.65, // High DEA/USAO adoption risk if >50g or firearm present
+        baseSeverity: 6.8,
+        realWorldAvgIC: 4.5,
+        summary: 'Eligible for Earned Release Program (ERP / Substance Abuse Program) under § 302.05 unless disqualified by a violent/weapon enhancer.'
+      },
+      {
+        id: 'poss_thc_2nd',
+        category: 'Controlled Substances (Wis. Stat. Ch. 961)',
+        name: 'Possession of THC (2nd or Subsequent Offense)',
+        statute: 'Wis. Stat. § 961.41(3g)(e)',
+        penaltyClass: 'Class I Felony',
+        elements: 'Knowingly possessing tetrahydrocannabinols (THC) after having any prior conviction under Ch. 961 (any drug offense).',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.02,
+        baseSeverity: 2.5,
+        realWorldAvgIC: 0.4,
+        summary: 'Unique Wisconsin statutory quirk: while 1st-offense THC possession is an unclassified misdemeanor (max 6 mos), ANY prior drug conviction elevates a 2nd THC possession to a Class I Felony.'
+      },
+
+      // OWI / Traffic (Ch. 346)
+      {
+        id: 'owi_4th',
+        category: 'OWI & Vehicular Offenses (Wis. Stat. Ch. 346)',
+        name: 'Operating While Intoxicated (OWI — 4th Offense)',
+        statute: 'Wis. Stat. § 346.63(1)(a) & § 346.65(2)(am)4',
+        penaltyClass: 'Class H Felony',
+        elements: 'Operating a motor vehicle on a highway while under the influence of an intoxicant or with a PAC >= 0.08, with 3 prior OWI/PAC convictions.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.0,
+        baseSeverity: 4.8,
+        realWorldAvgIC: 1.1,
+        mandatoryMinDays: 60,
+        summary: 'Automatic Class H Felony regardless of when prior OWIs occurred (lifetime lookback enacted in 2017). Carries a mandatory minimum 60 days incarceration, IID order, and lifetime license revocation if within 15 years.'
+      },
+      {
+        id: 'owi_1st',
+        category: 'OWI & Vehicular Offenses (Wis. Stat. Ch. 346)',
+        name: 'Operating While Intoxicated (OWI — 1st Offense, No Minor)',
+        statute: 'Wis. Stat. § 346.63(1)(a) & § 346.65(2)(am)1',
+        penaltyClass: 'Civil Forfeiture',
+        elements: 'First-time operation of a motor vehicle with a PAC >= 0.08 or under the influence, with no minor passenger under age 16 and no injury.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.0,
+        baseSeverity: 1.0,
+        realWorldAvgIC: 0,
+        summary: 'Wisconsin is the ONLY U.S. state where a standard 1st-offense OWI is a non-criminal civil forfeiture (no jail time), though it carries a 6–9 month license revocation, AODA assessment, and ~$800–$1,100 in forfeitures/surcharges.'
+      },
+
+      // Weapons & Public Order
+      {
+        id: 'felon_firearm',
+        category: 'Weapons & Public Order (Wis. Stat. Ch. 941)',
+        name: 'Possession of a Firearm by a Felon',
+        statute: 'Wis. Stat. § 941.29(1m)(a)',
+        penaltyClass: 'Class G Felony',
+        elements: 'Possessing a firearm after having been convicted of a felony in Wisconsin or a comparable crime elsewhere.',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.72, // 18 U.S.C. § 922(g)(1) Project Safe Neighborhoods
+        baseSeverity: 5.8,
+        realWorldAvgIC: 2.9,
+        summary: 'High likelihood of concurrent federal review under 18 U.S.C. § 922(g)(1) (Project Safe Neighborhoods), which carries up to 15 years federal prison without parole.'
+      },
+      {
+        id: 'ccw_no_permit',
+        category: 'Weapons & Public Order (Wis. Stat. Ch. 941)',
+        name: 'Carrying a Concealed Weapon (Without Valid License)',
+        statute: 'Wis. Stat. § 941.23(2)',
+        penaltyClass: 'Class A Misdemeanor',
+        elements: 'Going armed with a concealed and dangerous weapon without a valid WI CCW license or recognized out-of-state permit (outside home/business).',
+        juvenileOriginalJur: false,
+        allowsWeaponEnhancer: false,
+        federalTriggerRisk: 0.05,
+        baseSeverity: 2.2,
+        realWorldAvgIC: 0.15,
+        summary: 'Wisconsin requires a DOJ-issued CCW permit for concealed carry outside one\'s own dwelling/place of business (open carry remains legal for non-prohibited persons).'
+      }
+    ];
+
+    // Real Wisconsin Department of Corrections (WI DOC) Facilities
+    const WI_DOC_FACILITIES = {
+      intakeMale: {
+        name: 'Dodge Correctional Institution (DCI)',
+        location: 'Waupun, WI (Dodge County)',
+        security: 'Maximum / Intake & Assessment',
+        desc: 'Central reception and Assessment & Evaluation (A&E) center for all adult males sentenced to Wisconsin state prison. Inmates spend 4–10 weeks here undergoing psychological, medical, and COMPAS risk evaluations before permanent placement.'
+      },
+      intakeFemale: {
+        name: 'Taycheedah Correctional Institution (TCI)',
+        location: 'Fond du Lac, WI (Fond du Lac County)',
+        security: 'Maximum / Medium / Intake',
+        desc: 'Primary intake, Assessment & Evaluation center, and multi-security correctional facility for adult females sentenced to the Wisconsin Department of Corrections.'
+      },
+      max: [
+        {
+          name: 'Waupun Correctional Institution (WCI)',
+          location: 'Waupun, WI (Dodge County)',
+          security: 'Maximum Security',
+          desc: 'Wisconsin\'s oldest prison (opened 1851). Houses high-custody adult males serving long-term or life sentences under strict movement controls.'
+        },
+        {
+          name: 'Green Bay Correctional Institution (GBCI)',
+          location: 'Allouez / Green Bay, WI (Brown County)',
+          security: 'Maximum Security',
+          desc: 'Historic maximum-security facility housing adult male offenders with lengthy sentences or elevated security classifications.'
+        },
+        {
+          name: 'Columbia Correctional Institution (CCI)',
+          location: 'Portage, WI (Columbia County)',
+          security: 'Maximum Security',
+          desc: 'Modern maximum-security facility housing high-risk adult male inmates, specialized mental health units, and restrictive housing.'
+        }
+      ],
+      medium: [
+        {
+          name: 'Oshkosh Correctional Institution (OSCI)',
+          location: 'Oshkosh, WI (Winnebago County)',
+          security: 'Medium Security',
+          desc: 'Wisconsin\'s largest correctional facility (~2,000+ inmates). Offers extensive vocational training, cognitive-behavioral programs, and Earned Release substance treatment.'
+        },
+        {
+          name: 'Racine Correctional Institution (RCI)',
+          location: 'Sturtevant, WI (Racine County)',
+          security: 'Medium Security',
+          desc: 'Medium-security adult male facility emphasizing Earned Release / Substance Abuse Treatment (ERP) and transitional re-entry programming.'
+        },
+        {
+          name: 'Kettle Moraine Correctional Institution (KMCI)',
+          location: 'Plymouth, WI (Sheboygan County)',
+          security: 'Medium Security',
+          desc: 'Cottage-style medium-security adult male institution offering academic education, manufacturing industries (Badger State Industries), and reentry prep.'
+        },
+        {
+          name: 'Fox Lake Correctional Institution (FLCI)',
+          location: 'Fox Lake, WI (Dodge County)',
+          security: 'Medium Security',
+          desc: 'Medium-security facility focusing on vocational trades, agriculture, and pre-release work readiness.'
+        }
+      ],
+      minimum: [
+        {
+          name: 'Oakhill Correctional Institution (OCI)',
+          location: 'Oregon, WI (Dane County)',
+          security: 'Minimum Security',
+          desc: 'Minimum-security campus-style facility near Madison for non-violent offenders or inmates nearing their Extended Supervision release date.'
+        },
+        {
+          name: 'Thompson Correctional Center (TCC)',
+          location: 'Deerfield, WI (Dane County)',
+          security: 'Minimum Security (WI Correctional Center System)',
+          desc: 'Minimum-security work-release center where eligible inmates participate in community work crews and transitional employment.'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // SIMULATION APPLICATION STATE
+    // =========================================================================
+    let state = {
+      phase: 1,
+      caseNumber: generateCaseNumber('CF'),
+      countyId: 'milwaukee',
+      judge: 'Hon. M. J. Kowalski',
+      prosecutor: 'ADA R. Vance',
+      crimeId: 'armed_robbery',
+      defendant: {
+        age: 26,
+        sex: 'Male',
+        priorRecord: 'none', // 'none', 'misd', 'felony_repeater'
+        onSupervision: false, // On ES or Probation -> DOC Revocation hold
+        indigent: true
+      },
+      modifiers: {
+        dangerousWeapon: false, // § 939.63
+        domesticAbuse: false,   // § 968.075 / § 939.621
+        schoolZone: false,      // § 961.49 (1,000 ft)
+        hateCrime: false,       // § 939.645
+        selfDefenseClaim: false // § 939.48
+      },
+      evidence: {
+        searchIssue: 'none',    // 'none', 'terry_borderline', 'warrantless_unlawful'
+        mirandaIssue: 'none',   // 'none', 'unwarned_custodial'
+        physicalStrength: 'strong' // 'weak', 'moderate', 'strong'
+      },
+      counselType: 'spd',       // 'spd', 'private', 'prose'
+      bailStatus: 'Pending',
+      bailAmount: 0,
+      motionsFiled: [],
+      motionResults: [],
+      pleaOffer: null,
+      pleaAccepted: false,
+      juryPool: [],
+      selectedStrikes: [],
+      trialOutcome: null,
+      sentenceResult: null,
+      docketLog: []
+    };
+
+    // =========================================================================
+    // HELPER & STATUTORY CALCULATION ENGINE
+    // =========================================================================
+
+    function generateCaseNumber(typeCode = 'CF') {
+      const num = Math.floor(1000 + Math.random() * 8999);
+      return `2026${typeCode}00${num}`;
+    }
+
+    function getCounty() {
+      return WI_COUNTIES.find(c => c.id === state.countyId) || WI_COUNTIES[0];
+    }
+
+    function getCrime() {
+      return WI_CRIMES.find(c => c.id === state.crimeId) || WI_CRIMES[0];
+    }
+
+    function getEffectivePenalty() {
+      const crime = getCrime();
+      let base = { ...WI_PENALTY_CLASSES[crime.penaltyClass] };
+      let effectiveClass = crime.penaltyClass;
+      let enhancers = [];
+
+      // Check Burglary Armed Elevation (§ 943.10(2))
+      if (crime.id === 'burglary_dwelling' && state.modifiers.dangerousWeapon) {
+        effectiveClass = 'Class E Felony';
+        base = { ...WI_PENALTY_CLASSES['Class E Felony'] };
+        enhancers.push('Armed Burglary Elevation (§ 943.10(2)(a) -> Class E)');
+      } else if (state.modifiers.dangerousWeapon && crime.allowsWeaponEnhancer) {
+        // § 939.63 Dangerous Weapon Enhancer
+        let addYears = base.isFelony ? 5 : 0.5;
+        base.totalYears += addYears;
+        base.maxIC += addYears;
+        enhancers.push(`Dangerous Weapon (§ 939.63: +${addYears === 0.5 ? '6 mos' : '5 yrs'} max IC)`);
+      }
+
+      // § 939.62 Habitual Criminality (Repeater) Enhancer
+      if (state.defendant.priorRecord === 'felony_repeater') {
+        let repAdd = base.isFelony ? 4 : 2;
+        base.totalYears += repAdd;
+        base.maxIC += repAdd;
+        enhancers.push(`Habitual Criminality Repeater (§ 939.62: +${repAdd} yrs)`);
+      } else if (state.defendant.priorRecord === 'misd' && !base.isFelony && crime.penaltyClass !== 'Civil Forfeiture') {
+        base.totalYears += 1.25;
+        base.maxIC += 1.25;
+        enhancers.push('Misdemeanor Repeater (§ 939.62(1)(a): +15 mos)');
+      }
+
+      // § 961.49 School/Park Zone (1,000 ft) for Drug Delivery
+      if (state.modifiers.schoolZone && crime.id === 'pwitd_meth_fent') {
+        base.totalYears += 5;
+        base.maxIC += 5;
+        enhancers.push('School/Park Zone (§ 961.49: +5 yrs IC)');
+      }
+
+      // § 939.645 Hate Crime Enhancer
+      if (state.modifiers.hateCrime && crime.penaltyClass !== 'Civil Forfeiture') {
+        let hateAdd = base.isFelony ? 5 : 1;
+        base.totalYears += hateAdd;
+        base.maxIC += hateAdd;
+        enhancers.push(`Hate Crime Enhancer (§ 939.645: +${hateAdd} yr${hateAdd > 1 ? 's' : ''})`);
+      }
+
+      // § 968.075 / § 939.621 Domestic Abuse Enhancer
+      if (state.modifiers.domesticAbuse && crime.penaltyClass !== 'Civil Forfeiture') {
+        enhancers.push('Domestic Abuse Surcharge & Firearm Ban (§ 968.075 / 18 U.S.C. § 922(g)(9))');
+      }
+
+      // Juvenile Jurisdiction Check (Wis. Stat. § 938.183 / § 938.18)
+      let courtType = 'ADULT CIRCUIT COURT';
+      if (state.defendant.age < 17) {
+        if (crime.juvenileOriginalJur && state.defendant.age >= 10) {
+          courtType = 'ADULT COURT (ORIG. JUR. § 938.183)';
+        } else if (state.defendant.age >= 14) {
+          courtType = 'JUVENILE / WAIVER ELIGIBLE (§ 938.18)';
+        } else {
+          courtType = 'JUVENILE DELINQUENCY (CH. 938)';
+        }
+      }
+
+      return {
+        effectiveClass,
+        ...base,
+        enhancers,
+        courtType
+      };
+    }
+
+    function calculateEvidentiaryMetrics() {
+      let stateStrength = 70;
+      let defenseLeverage = 20;
+
+      // Physical Evidence
+      if (state.evidence.physicalStrength === 'strong') stateStrength += 18;
+      if (state.evidence.physicalStrength === 'moderate') stateStrength += 4;
+      if (state.evidence.physicalStrength === 'weak') {
+        stateStrength -= 22;
+        defenseLeverage += 18;
+      }
+
+      // 4th Amendment Search & Seizure
+      if (state.evidence.searchIssue === 'warrantless_unlawful') {
+        defenseLeverage += 38;
+        stateStrength -= 10;
+      } else if (state.evidence.searchIssue === 'terry_borderline') {
+        defenseLeverage += 20;
+      }
+
+      // 5th Amendment Miranda Issue
+      if (state.evidence.mirandaIssue === 'unwarned_custodial') {
+        defenseLeverage += 22;
+        stateStrength -= 8;
+      }
+
+      // Self-Defense / Castle Doctrine (§ 939.48)
+      if (state.modifiers.selfDefenseClaim) {
+        defenseLeverage += 24;
+        stateStrength -= 12;
+      }
+
+      // Defense Counsel Multiplier
+      if (state.phase >= 2) {
+        if (state.counselType === 'private') defenseLeverage += 14;
+        if (state.counselType === 'prose') {
+          defenseLeverage -= 22;
+          stateStrength += 12;
+        }
+      }
+
+      // Applied Motion Suppressions
+      if (state.motionResults.some(m => m.id === 'suppress_4th' && m.granted)) {
+        stateStrength -= 42;
+        defenseLeverage += 25;
+      }
+      if (state.motionResults.some(m => m.id === 'suppress_miranda' && m.granted)) {
+        stateStrength -= 20;
+        defenseLeverage += 12;
+      }
+
+      stateStrength = Math.max(8, Math.min(98, Math.round(stateStrength)));
+      defenseLeverage = Math.max(5, Math.min(95, Math.round(defenseLeverage)));
+
+      return { stateStrength, defenseLeverage };
+    }
+
+    function logDocket(tag, text, colorClass = 'border-slate-600') {
+      state.docketLog.unshift({ tag, text, colorClass, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+      renderSidebar();
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-message');
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 4200);
+    }
+
+    // =========================================================================
+    // PERSISTENT SIDEBAR & STEPPER RENDERING
+    // =========================================================================
+
+    function updateStepper() {
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`nav-step-${i}`);
+        if (!el) continue;
+        if (i === state.phase) {
+          el.className = 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/50 font-semibold whitespace-nowrap shadow-sm';
+        } else if (i < state.phase) {
+          el.className = 'px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap';
+        } else {
+          el.className = 'px-2.5 py-1 rounded-md bg-court-card text-slate-500 border border-court-border whitespace-nowrap';
+        }
+      }
+    }
+
+    function renderSidebar() {
+      const county = getCounty();
+      const crime = getCrime();
+      const penalty = getEffectivePenalty();
+      const metrics = calculateEvidentiaryMetrics();
+
+      // Case type prefix: CF (Criminal Felony), CM (Criminal Misdemeanor), TR/FO (Traffic/Forfeiture), JV (Juvenile)
+      let prefix = 'CF';
+      if (penalty.courtType.includes('JUVENILE')) prefix = 'JV';
+      else if (crime.penaltyClass === 'Civil Forfeiture') prefix = 'TR';
+      else if (!penalty.isFelony) prefix = 'CM';
+
+      state.caseNumber = state.caseNumber.replace(/2026[A-Z]{2}/, `2026${prefix}`);
+
+      document.getElementById('dossier-case-num').textContent = state.caseNumber;
+      document.getElementById('dossier-county').textContent = county.name;
+      document.getElementById('dossier-judge').textContent = state.judge;
+      document.getElementById('dossier-prosecutor').textContent = state.prosecutor;
+
+      const counselLabels = {
+        spd: 'WI State Public Defender (SPD)',
+        private: 'Private Retained Trial Counsel',
+        prose: 'Pro Se (Self-Represented)'
+      };
+      document.getElementById('dossier-defense').textContent = state.phase === 1 ? 'To Be Appointed' : counselLabels[state.counselType];
+      document.getElementById('dossier-defense').className = state.phase === 1 ? 'font-semibold text-slate-400 italic' : 'font-semibold text-emerald-300';
+
+      const priorLabels = {
+        none: 'No Priors',
+        misd: 'Prior Misdemeanors',
+        felony_repeater: 'Prior Felony (Repeater)'
+      };
+      document.getElementById('dossier-defendant').textContent = `Age ${state.defendant.age} (${state.defendant.sex}) • ${priorLabels[state.defendant.priorRecord]}${state.defendant.onSupervision ? ' • ON SUPERVISION' : ''}`;
+      document.getElementById('dossier-jurisdiction').textContent = penalty.courtType;
+
+      document.getElementById('dossier-class-badge').textContent = penalty.effectiveClass;
+
+      // Charges List
+      let chargesHtml = `
+        <div class="bg-court-bg/80 p-2 rounded border border-court-border">
+          <div class="flex justify-between items-start gap-2">
+            <span class="font-semibold text-slate-100">Ct. 1: ${crime.name}</span>
+          </div>
+          <span class="text-[11px] font-mono text-amber-400">${crime.statute}</span>
+        </div>
+      `;
+      if (penalty.enhancers.length > 0) {
+        chargesHtml += penalty.enhancers.map(e => `
+          <div class="bg-rose-950/30 px-2 py-1 rounded border border-rose-500/30 text-[11px] font-mono text-rose-300">
+            + ${e}
+          </div>
+        `).join('');
+      }
+      if (state.defendant.onSupervision) {
+        chargesHtml += `
+          <div class="bg-amber-950/40 px-2 py-1 rounded border border-amber-500/40 text-[11px] font-mono text-amber-300">
+            ! WI DOC Probation/ES Hold (§ 302.113)
+          </div>
+        `;
+      }
+      document.getElementById('dossier-charges-list').innerHTML = chargesHtml;
+
+      // Max Exposure Display
+      if (penalty.effectiveClass === 'Class A Felony') {
+        document.getElementById('dossier-max-exposure').textContent = 'Mandatory Life Imprisonment';
+        document.getElementById('dossier-exposure-breakdown').textContent = 'Wis. Stat. § 939.50(3)(a) & § 973.014';
+      } else if (penalty.effectiveClass === 'Civil Forfeiture') {
+        document.getElementById('dossier-max-exposure').textContent = '$150 – $300 Forfeiture + Revocation';
+        document.getElementById('dossier-exposure-breakdown').textContent = 'No incarceration (Wis. Stat. § 346.65(2)(am)1)';
+      } else if (!penalty.isFelony) {
+        const months = Math.round(penalty.maxIC * 12);
+        document.getElementById('dossier-max-exposure').textContent = `Up to ${months} Months County Jail`;
+        document.getElementById('dossier-exposure-breakdown').textContent = `Max Fine: $${penalty.fine.toLocaleString()} (Huber Eligible)`;
+      } else {
+        document.getElementById('dossier-max-exposure').textContent = `Up to ${penalty.totalYears} Years Bifurcated`;
+        document.getElementById('dossier-exposure-breakdown').textContent = `Max ${penalty.maxIC} Yrs Initial Confinement + ${penalty.maxES} Yrs ES`;
+      }
+
+      // Meters
+      document.getElementById('meter-evidence-val').textContent = `${metrics.stateStrength}%`;
+      document.getElementById('meter-evidence-bar').style.width = `${metrics.stateStrength}%`;
+      document.getElementById('meter-defense-val').textContent = `${metrics.defenseLeverage}%`;
+      document.getElementById('meter-defense-bar').style.width = `${metrics.defenseLeverage}%`;
+      document.getElementById('dossier-bail').textContent = state.bailStatus;
+
+      // Status Badge
+      const phaseBadges = {
+        1: 'STATUTORY CONFIG',
+        2: 'INITIAL APPEARANCE',
+        3: 'PRE-TRIAL / MOTIONS',
+        4: 'JURY TRIAL',
+        5: 'DISPOSITION / DOC'
+      };
+      document.getElementById('dossier-status-badge').textContent = phaseBadges[state.phase];
+
+      // Docket Log
+      const logContainer = document.getElementById('docket-log');
+      if (state.docketLog.length > 0) {
+        logContainer.innerHTML = state.docketLog.map(entry => `
+          <div class="text-slate-300 border-l-2 ${entry.colorClass} pl-2 py-0.5 leading-relaxed">
+            <span class="text-slate-500 text-[10px]">${entry.time}</span>
+            <span class="text-amber-400 font-semibold">[${entry.tag}]</span> ${entry.text}
+          </div>
+        `).join('');
+      }
+      updateStepper();
+    }
+
+    // =========================================================================
+    // PHASE 1: INCIDENT & STATUTORY CONFIGURATION
+    // =========================================================================
+
+    function renderPhase1() {
+      const county = getCounty();
+      const crime = getCrime();
+      const categories = [...new Set(WI_CRIMES.map(c => c.category))];
+
+      const html = `
+        <div class="glass-panel rounded-xl p-5 sm:p-6 fade-in space-y-6">
+          <div class="border-b border-court-border pb-4 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-widest text-amber-400">Phase 01 // Statutory Fact Pattern Builder</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Configure Offense, Venue &amp; Legal Modifiers</h2>
+              <p class="text-sm text-slate-400 mt-1">Select the Wisconsin county, underlying criminal statute, defendant criminal history, and constitutional/factual conditions. Every modifier alters real statutory exposure and courtroom mechanics.</p>
+            </div>
+          </div>
+
+          <!-- Step 1A: County & Venue -->
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-amber-400 mb-2.5">1. Select Venue / Wisconsin Circuit Court County</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+              ${WI_COUNTIES.map(c => `
+                <button type="button" onclick="selectCounty('${c.id}')" class="text-left p-3 rounded-xl glass-card ${state.countyId === c.id ? 'selected-card' : ''}">
+                  <div class="font-semibold text-sm text-white">${c.name}</div>
+                  <div class="text-[11px] font-mono text-slate-400 mt-0.5">DA Strictness: ${Math.round(c.daAggression * 100)}%</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="mt-2.5 bg-court-bg/70 border border-court-border rounded-lg p-3 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="font-mono text-amber-400 font-semibold">${county.name} Circuit Court:</span> ${county.notes}
+              </div>
+              <span class="text-[11px] font-mono text-slate-400 whitespace-nowrap">${county.district}</span>
+            </div>
+          </div>
+
+          <!-- Step 1B: Primary Wisconsin Statute -->
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-amber-400 mb-2.5">2. Select Primary Offense (Wisconsin Statutes)</label>
+            <div class="space-y-4">
+              ${categories.map(cat => `
+                <div>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">${cat}</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    ${WI_CRIMES.filter(c => c.category === cat).map(c => `
+                      <button type="button" onclick="selectCrime('${c.id}')" class="text-left p-3.5 rounded-xl glass-card flex flex-col justify-between ${state.crimeId === c.id ? 'selected-card' : ''}">
+                        <div>
+                          <div class="flex items-start justify-between gap-2">
+                            <span class="font-semibold text-sm text-white leading-snug">${c.name}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold whitespace-nowrap ${c.penaltyClass.includes('Felony') ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                              ${c.penaltyClass}
+                            </span>
+                          </div>
+                          <div class="text-[11px] font-mono text-amber-400 mt-1">${c.statute}</div>
+                          <p class="text-xs text-slate-400 mt-1.5 line-clamp-2">${c.elements}</p>
+                        </div>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Selected Crime Statutory Brief -->
+            <div class="mt-3 bg-amber-950/20 border border-amber-500/30 rounded-xl p-3.5 text-xs text-slate-200">
+              <div class="font-mono text-amber-400 font-semibold mb-1">STATUTORY ANALYSIS: ${crime.name} (${crime.statute})</div>
+              <p class="leading-relaxed text-slate-300">${crime.summary}</p>
+            </div>
+          </div>
+
+          <!-- Step 1C: Defendant Profile & Prior Record -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-court-border">
+            <div class="bg-court-bg/60 p-4 rounded-xl border border-court-border space-y-3">
+              <label class="block text-xs font-mono uppercase tracking-wider text-amber-400">3. Defendant Profile &amp; Criminal Record</label>
+              
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Defendant Age (WI Adult = 17+)</label>
+                  <input type="number" min="14" max="85" value="${state.defendant.age}" onchange="updateDefendant('age', parseInt(this.value)||17)"
+                    class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Sex (Determines DOC Intake)</label>
+                  <select onchange="updateDefendant('sex', this.value)" class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    <option value="Male" ${state.defendant.sex === 'Male' ? 'selected' : ''}>Male (Dodge Correctional Intake)</option>
+                    <option value="Female" ${state.defendant.sex === 'Female' ? 'selected' : ''}>Female (Taycheedah Intake)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Prior Criminal History (Wis. Stat. § 939.62)</label>
+                <select onchange="updateDefendant('priorRecord', this.value)" class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                  <option value="none" ${state.defendant.priorRecord === 'none' ? 'selected' : ''}>No Prior Criminal Record (First-Time Offender)</option>
+                  <option value="misd" ${state.defendant.priorRecord === 'misd' ? 'selected' : ''}>Prior Misdemeanor Convictions (3+ within 5 yrs)</option>
+                  <option value="felony_repeater" ${state.defendant.priorRecord === 'felony_repeater' ? 'selected' : ''}>Prior Felony Conviction (Habitual Criminality Repeater)</option>
+                </select>
+              </div>
+
+              <label class="flex items-center gap-2.5 pt-1 cursor-pointer">
+                <input type="checkbox" ${state.defendant.onSupervision ? 'checked' : ''} onchange="updateDefendant('onSupervision', this.checked)" class="w-4 h-4 rounded accent-amber-500" />
+                <span class="text-xs text-slate-300">Currently on WI DOC Probation / Extended Supervision (Triggers Revocation Hold)</span>
+              </label>
+            </div>
+
+            <!-- Step 1D: Statutory Penalty Enhancers & Defenses -->
+            <div class="bg-court-bg/60 p-4 rounded-xl border border-court-border space-y-2.5">
+              <label class="block text-xs font-mono uppercase tracking-wider text-amber-400">4. Statutory Enhancers &amp; Affirmative Defenses</label>
+
+              <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-800/40 cursor-pointer">
+                <input type="checkbox" ${state.modifiers.dangerousWeapon ? 'checked' : ''} onchange="toggleModifier('dangerousWeapon', this.checked)" class="w-4 h-4 mt-0.5 rounded accent-rose-500" />
+                <div class="text-xs">
+                  <span class="font-semibold text-slate-200 block">Use/Possession of a Dangerous Weapon (§ 939.63)</span>
+                  <span class="text-slate-400">Adds up to +5 yrs IC on felonies (or elevates Burglary to Class E).</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-800/40 cursor-pointer">
+                <input type="checkbox" ${state.modifiers.domesticAbuse ? 'checked' : ''} onchange="toggleModifier('domesticAbuse', this.checked)" class="w-4 h-4 mt-0.5 rounded accent-rose-500" />
+                <div class="text-xs">
+                  <span class="font-semibold text-slate-200 block">Domestic Abuse Modifier (§ 968.075 / § 939.621)</span>
+                  <span class="text-slate-400">Mandatory arrest rule, 72-hr no-contact, and federal firearm prohibition.</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-800/40 cursor-pointer">
+                <input type="checkbox" ${state.modifiers.schoolZone ? 'checked' : ''} onchange="toggleModifier('schoolZone', this.checked)" class="w-4 h-4 mt-0.5 rounded accent-rose-500" />
+                <div class="text-xs">
+                  <span class="font-semibold text-slate-200 block">Within 1,000 ft of School / Park Zone (§ 961.49)</span>
+                  <span class="text-slate-400">Enhances controlled substance delivery penalties by +5 years.</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-800/40 cursor-pointer">
+                <input type="checkbox" ${state.modifiers.selfDefenseClaim ? 'checked' : ''} onchange="toggleModifier('selfDefenseClaim', this.checked)" class="w-4 h-4 mt-0.5 rounded accent-emerald-500" />
+                <div class="text-xs">
+                  <span class="font-semibold text-emerald-300 block">Claim Self-Defense / Castle Doctrine (§ 939.48)</span>
+                  <span class="text-slate-400">Privileged use of force to prevent unlawful interference; shifts burden to State to disprove beyond a reasonable doubt.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 1E: Constitutional & Evidentiary Conditions (4th, 5th, 6th Amendments) -->
+          <div class="bg-court-bg/60 p-4 rounded-xl border border-court-border space-y-3">
+            <label class="block text-xs font-mono uppercase tracking-wider text-amber-400">5. Constitutional &amp; Evidentiary Fact Pattern (4th &amp; 5th Amendments)</label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="text-slate-400 block mb-1 font-medium">4th Amendment Search &amp; Seizure</label>
+                <select onchange="updateEvidence('searchIssue', this.value)" class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500">
+                  <option value="none" ${state.evidence.searchIssue === 'none' ? 'selected' : ''}>Valid Warrant / Clear Probable Cause</option>
+                  <option value="terry_borderline" ${state.evidence.searchIssue === 'terry_borderline' ? 'selected' : ''}>Borderline Terry Stop / Vehicle Frisk</option>
+                  <option value="warrantless_unlawful" ${state.evidence.searchIssue === 'warrantless_unlawful' ? 'selected' : ''}>Warrantless Entry / No Reasonable Suspicion</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-slate-400 block mb-1 font-medium">5th Amendment Interrogation (Miranda)</label>
+                <select onchange="updateEvidence('mirandaIssue', this.value)" class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500">
+                  <option value="none" ${state.evidence.mirandaIssue === 'none' ? 'selected' : ''}>Proper Miranda Warning / Exercised Silence</option>
+                  <option value="unwarned_custodial" ${state.evidence.mirandaIssue === 'unwarned_custodial' ? 'selected' : ''}>Custodial Interrogation Without Miranda</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-slate-400 block mb-1 font-medium">Physical / Forensic / Digital Evidence</label>
+                <select onchange="updateEvidence('physicalStrength', this.value)" class="w-full bg-court-card border border-court-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500">
+                  <option value="strong" ${state.evidence.physicalStrength === 'strong' ? 'selected' : ''}>Strong (Video, DNA, Ballistics, or Chemical Lab)</option>
+                  <option value="moderate" ${state.evidence.physicalStrength === 'moderate' ? 'selected' : ''}>Moderate (Circumstantial + Witness Testimony)</option>
+                  <option value="weak" ${state.evidence.physicalStrength === 'weak' ? 'selected' : ''}>Weak (Single Eyewitness / No Physical Link)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Proceed Button -->
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-court-border">
+            <p class="text-xs text-slate-400 font-mono">Next: Law enforcement referral, District Attorney charging review, counsel appointment &amp; Ch. 969 bail hearing.</p>
+            <button onclick="advanceToPhase2()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+              <span>Initiate Arrest &amp; DA Charging Review</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-stage').innerHTML = html;
+      renderSidebar();
+    }
+
+    function selectCounty(id) {
+      state.countyId = id;
+      const c = getCounty();
+      state.judge = c.judges[Math.floor(Math.random() * c.judges.length)];
+      state.prosecutor = c.prosecutors[Math.floor(Math.random() * c.prosecutors.length)];
+      renderPhase1();
+    }
+
+    function selectCrime(id) {
+      state.crimeId = id;
+      renderPhase1();
+    }
+
+    function updateDefendant(key, val) {
+      if (key === 'age') val = Math.max(14, Math.min(90, val));
+      state.defendant[key] = val;
+      renderSidebar();
+      if (key === 'age') renderPhase1();
+    }
+
+    function toggleModifier(key, val) {
+      state.modifiers[key] = val;
+      renderSidebar();
+    }
+
+    function updateEvidence(key, val) {
+      state.evidence[key] = val;
+      renderSidebar();
+    }
+
+    // =========================================================================
+    // PHASE 2: ARREST, CHARGING, COUNSEL & BAIL HEARING (WIS. STAT. CH. 969)
+    // =========================================================================
+
+    function advanceToPhase2() {
+      state.phase = 2;
+      const county = getCounty();
+      const crime = getCrime();
+      const penalty = getEffectivePenalty();
+
+      logDocket('BOOKING', `Defendant booked at ${county.jail}. Probable cause affidavit referred to ${county.name} District Attorney.`, 'border-amber-500');
+      logDocket('COMPLAINT', `Criminal Complaint filed (${state.caseNumber}): ${crime.name} (${crime.statute}).`, 'border-rose-500');
+
+      // Calculate Initial Cash Bail vs Signature Bond under Wis. Stat. Ch. 969
+      let cashBail = 0;
+      if (crime.penaltyClass === 'Civil Forfeiture') {
+        cashBail = 0;
+        state.bailStatus = 'Released on Citation (Non-Criminal)';
+      } else if (penalty.effectiveClass === 'Class A Felony') {
+        cashBail = 500000;
+        state.bailStatus = '$500,000 Cash Bail (Set)';
+      } else if (penalty.isFelony) {
+        const baseBailMap = {
+          'Class B Felony': 150000,
+          'Class C Felony': 50000,
+          'Class D Felony': 25000,
+          'Class E Felony': 15000,
+          'Class F Felony': 7500,
+          'Class G Felony': 5000,
+          'Class H Felony': 2500,
+          'Class I Felony': 1000
+        };
+        let raw = baseBailMap[penalty.effectiveClass] || 5000;
+        raw *= (0.7 + county.bailStrictness * 0.6);
+        if (state.defendant.priorRecord === 'felony_repeater') raw *= 1.5;
+        if (state.modifiers.dangerousWeapon) raw *= 1.4;
+        if (state.defendant.priorRecord === 'none' && crime.baseSeverity < 4.5 && county.bailStrictness < 0.65) {
+          cashBail = 0;
+          state.bailStatus = '$2,500 Signature Bond (Wis. Stat. § 969.02)';
+        } else {
+          cashBail = Math.round(raw / 500) * 500;
+          state.bailStatus = `$${cashBail.toLocaleString()} Cash Bond (§ 969.03)`;
+        }
+      } else {
+        // Misdemeanors
+        if (state.defendant.priorRecord === 'none' && !state.modifiers.dangerousWeapon) {
+          cashBail = 0;
+          state.bailStatus = '$500 Signature Bond (§ 969.02)';
+        } else {
+          cashBail = 1000;
+          state.bailStatus = '$1,000 Cash Bond (§ 969.02)';
+        }
+      }
+
+      if (state.defendant.onSupervision) {
+        state.bailStatus += ' + WI DOC Revocation Hold (Non-Bailable)';
+      }
+      state.bailAmount = cashBail;
+
+      renderPhase2();
+    }
+
+    function renderPhase2() {
+      const county = getCounty();
+      const crime = getCrime();
+      const penalty = getEffectivePenalty();
+      const fedAlert = crime.federalTriggerRisk >= 0.5 || (crime.federalTriggerRisk >= 0.3 && state.modifiers.dangerousWeapon);
+
+      const html = `
+        <div class="glass-panel rounded-xl p-5 sm:p-6 fade-in space-y-6">
+          <div class="border-b border-court-border pb-4">
+            <span class="text-xs font-mono uppercase tracking-widest text-amber-400">Phase 02 // Initial Appearance &amp; Constitutional Review</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Charging Decision, Counsel Selection &amp; Bail Hearing</h2>
+            <p class="text-sm text-slate-400 mt-1">Under Wis. Stat. § 970.01, you are brought before a Court Commissioner or Circuit Judge for reading of the Criminal Complaint, bail determination, and assignment of counsel.</p>
+          </div>
+
+          <!-- District Attorney Charging & Federal Concurrent Jurisdiction Analysis -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-court-bg/80 border border-court-border rounded-xl p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase text-rose-400 font-semibold">State Charging Analysis</span>
+                <span class="text-[11px] font-mono text-slate-400">${county.name} DA</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                <strong>${state.prosecutor}</strong> has formally filed a Criminal Complaint charging <strong>${crime.name}</strong> (${crime.statute}), classified as a <strong>${penalty.effectiveClass}</strong>.
+                ${penalty.enhancers.length ? `Statutory penalty enhancers add: <span class="text-rose-300 font-mono">${penalty.enhancers.join('; ')}</span>.` : ''}
+              </p>
+              ${penalty.courtType.includes('JUVENILE') ? `
+                <div class="p-2.5 rounded bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200">
+                  <strong>Juvenile Court Jurisdiction (Wis. Stat. Ch. 938):</strong> Because the defendant is age ${state.defendant.age} and the offense does not trigger automatic adult original jurisdiction under § 938.183, proceedings occur in Juvenile Court unless waived under § 938.18.
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="bg-court-bg/80 border ${fedAlert ? 'border-amber-500/50' : 'border-court-border'} rounded-xl p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase ${fedAlert ? 'text-amber-400' : 'text-slate-400'} font-semibold">U.S. Attorney / Federal Overlap Check</span>
+                <span class="text-[11px] font-mono text-slate-400">${county.district}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${fedAlert
+                  ? `<span class="text-amber-300 font-semibold">CONCURRENT FEDERAL EXPOSURE ALERT:</span> Under the Dual Sovereignty Doctrine (<em>Gamble v. United States</em>), the U.S. Attorney's Office for the ${county.district} frequently reviews ${crime.name} cases (e.g., 18 U.S.C. § 922(g) or federal narcotics thresholds) for federal indictment, where federal sentencing guidelines apply without parole.`
+                  : `Low federal adoption probability (${Math.round(crime.federalTriggerRisk * 100)}%). Prosecution remains exclusively within the State of Wisconsin Circuit Court system under Wis. Stat. Ch. 939–973.`}
+              </p>
+            </div>
+          </div>
+
+          <!-- Bail Hearing Result (Wis. Stat. Ch. 969) -->
+          <div class="bg-court-bg/80 border border-court-border rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-mono uppercase text-amber-400 font-semibold">Ch. 969 Bail / Bond Determination</span>
+              <span class="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-slate-800 text-amber-300 border border-amber-500/30">${state.bailStatus}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Pursuant to <strong>Wis. Stat. § 969.01(4)</strong> and the Wisconsin Constitution (Art. I, § 8), the Court evaluated flight risk, ties to ${county.name}, prior record, and—for violent offenses—the need to protect members of the community from serious bodily harm.
+              ${state.defendant.onSupervision ? '<br><span class="text-rose-300 font-semibold">Note:</span> Because the defendant is on active WI DOC supervision, an administrative probation/ES hold prevents release even if cash bond is posted.' : ''}
+            </p>
+          </div>
+
+          <!-- 6th Amendment Right to Counsel Selection -->
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-amber-400 mb-2.5">Select Legal Representation (6th Amendment / Gideon v. Wainwright)</label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <button type="button" onclick="selectCounsel('spd')" class="text-left p-4 rounded-xl glass-card ${state.counselType === 'spd' ? 'selected-card' : ''}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm text-white">State Public Defender</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">INDIGENT / SPD</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">Appointed trial attorney from the WI Office of the State Public Defender (Wis. Stat. Ch. 977). Experienced in local ${county.name} plea norms, though managing a high caseload.</p>
+              </button>
+
+              <button type="button" onclick="selectCounsel('private')" class="text-left p-4 rounded-xl glass-card ${state.counselType === 'private' ? 'selected-card' : ''}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm text-white">Private Defense Firm</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">$7,500–$35k RETAINER</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">Retained private criminal defense specialist with dedicated investigator &amp; expert witness budget. Maximizes 4th/5th Amendment suppression leverage and trial prep.</p>
+              </button>
+
+              <button type="button" onclick="selectCounsel('prose')" class="text-left p-4 rounded-xl glass-card ${state.counselType === 'prose' ? 'selected-card' : ''}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm text-rose-300">Pro Se (Self-Representation)</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">FARETTA WAIVER</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">Waive counsel under <em>Faretta v. California</em> and <em>State v. Klessig</em>. Held to strict rules of evidence and criminal procedure—high risk of procedural forfeiture.</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-court-border">
+            <span class="text-xs font-mono text-slate-400">
+              ${penalty.isFelony ? 'Next: Preliminary Hearing (Wis. Stat. § 970.03), Suppression Motions & Plea Negotiations.' : 'Next: Pre-Trial Conference, Suppression Motions & DA Plea Offer.'}
+            </span>
+            <button onclick="advanceToPhase3()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+              <span>Enter Not Guilty Plea &amp; Proceed to Pre-Trial</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-stage').innerHTML = html;
+      renderSidebar();
+    }
+
+    function selectCounsel(type) {
+      state.counselType = type;
+      renderPhase2();
+    }
+
+    // =========================================================================
+    // PHASE 3: PRE-TRIAL LITIGATION, SUPPRESSION MOTIONS & PLEA BARGAINING
+    // =========================================================================
+
+    function advanceToPhase3() {
+      state.phase = 3;
+      const penalty = getEffectivePenalty();
+      const counselMap = { spd: 'WI State Public Defender', private: 'Private Retained Counsel', prose: 'Pro Se (Faretta Colloquy Completed)' };
+
+      logDocket('COUNSEL', `Appearance entered by ${counselMap[state.counselType]}.`, 'border-emerald-500');
+      if (penalty.isFelony) {
+        logDocket('PRELIM', 'Preliminary Examination held under Wis. Stat. § 970.03. Court finds probable cause felony was committed; bound over for trial & Information filed.', 'border-slate-500');
+      } else {
+        logDocket('ARRAIGN', 'Formal Not Guilty plea entered on the record; discovery demand served under Wis. Stat. § 971.23.', 'border-slate-500');
+      }
+
+      generatePleaOffer();
+      renderPhase3();
+    }
+
+    function fileMotion(motionId) {
+      if (state.motionsFiled.includes(motionId)) return;
+      state.motionsFiled.push(motionId);
+
+      const skillBonus = state.counselType === 'private' ? 0.16 : state.counselType === 'spd' ? 0.04 : -0.25;
+      let granted = false;
+      let title = '';
+      let rulingText = '';
+
+      if (motionId === 'suppress_4th') {
+        title = 'Motion to Suppress Physical Evidence (4th Amendment / Wis. Const. Art. I, § 11)';
+        let chance = 0.08;
+        if (state.evidence.searchIssue === 'warrantless_unlawful') chance = 0.74;
+        else if (state.evidence.searchIssue === 'terry_borderline') chance = 0.42;
+
+        granted = Math.random() < (chance + skillBonus);
+        if (granted) {
+          rulingText = `MOTION GRANTED: ${state.judge} finds law enforcement exceeded permissible scope under Terry v. Ohio / warrant requirements. Key seized evidence excluded under the Exclusionary Rule!`;
+          logDocket('MOTION', '4th Amendment Motion to Suppress GRANTED. State\'s evidentiary case severely weakened.', 'border-emerald-400');
+        } else {
+          rulingText = `MOTION DENIED: ${state.judge} rules officers had reasonable articulable suspicion / valid exception to warrant requirement. Evidence remains admissible.`;
+          logDocket('MOTION', '4th Amendment Motion to Suppress DENIED after evidentiary hearing.', 'border-rose-400');
+        }
+      } else if (motionId === 'suppress_miranda') {
+        title = 'Miranda-Goodchild Motion to Suppress Statements (5th Amendment)';
+        let chance = state.evidence.mirandaIssue === 'unwarned_custodial' ? 0.78 : 0.10;
+        granted = Math.random() < (chance + skillBonus);
+        if (granted) {
+          rulingText = `MOTION GRANTED: Custodial interrogation occurred without valid Miranda warnings. Statements suppressed from State's case-in-chief.`;
+          logDocket('MOTION', 'Miranda-Goodchild Motion GRANTED. Custodial statements suppressed.', 'border-emerald-400');
+        } else {
+          rulingText = `MOTION DENIED: Court finds statements were voluntary and non-custodial or properly Mirandized.`;
+          logDocket('MOTION', 'Miranda-Goodchild Motion DENIED.', 'border-rose-400');
+        }
+      } else if (motionId === 'dismiss_probable_cause') {
+        title = 'Motion to Dismiss / Reduce Charge (Insufficient Probable Cause)';
+        let chance = state.evidence.physicalStrength === 'weak' ? 0.32 : 0.06;
+        granted = Math.random() < (chance + skillBonus);
+        if (granted) {
+          rulingText = `PARTIALLY GRANTED: Court dismisses statutory penalty enhancer due to insufficient factual nexus in the Criminal Complaint.`;
+          state.modifiers.dangerousWeapon = false;
+          state.modifiers.schoolZone = false;
+          logDocket('MOTION', 'Enhancer dismissed for lack of probable cause.', 'border-emerald-400');
+        } else {
+          rulingText = `MOTION DENIED: Four corners of the Criminal Complaint establish sufficient probable cause under State v. Haugen.`;
+          logDocket('MOTION', 'Motion to Dismiss DENIED.', 'border-rose-400');
+        }
+      }
+
+      state.motionResults.push({ id: motionId, title, granted, rulingText });
+      // Recalculate plea offer after motion ruling!
+      generatePleaOffer();
+      renderPhase3();
+    }
+
+    function generatePleaOffer() {
+      const crime = getCrime();
+      const county = getCounty();
+      const penalty = getEffectivePenalty();
+      const metrics = calculateEvidentiaryMetrics();
+
+      if (crime.penaltyClass === 'Civil Forfeiture') {
+        state.pleaOffer = {
+          headline: 'Stipulated Forfeiture Resolution (Wis. Stat. § 346.65)',
+          terms: 'Plead No Contest to 1st-Offense OWI; State recommends minimum $150 forfeiture + surcharges ($811 total), 6-month revocation, and AODA assessment.',
+          reducedClass: 'Civil Forfeiture',
+          recICYears: 0,
+          recESYears: 0,
+          probationYears: 0,
+          dismissedEnhancers: true
+        };
+        return;
+      }
+
+      // If State's evidence collapsed after a granted suppression motion
+      if (metrics.stateStrength <= 32) {
+        state.pleaOffer = {
+          headline: 'Major Charge Reduction / Deferred Prosecution Offer',
+          terms: penalty.isFelony
+            ? 'Due to evidentiary suppression risks, the State offers to amend Count 1 down to a Class A Misdemeanor with a joint recommendation for 12 months Probation and no prison.'
+            : 'State offers a 6-month Deferred Prosecution Agreement (DPA) with community service; full dismissal upon completion.',
+          reducedClass: penalty.isFelony ? 'Class A Misdemeanor' : 'Dismissal / DPA',
+          recICYears: 0,
+          recESYears: 0,
+          probationYears: penalty.isFelony ? 1 : 0,
+          dismissedEnhancers: true
+        };
+        return;
+      }
+
+      // Standard WI Plea Bargaining (Dismiss enhancers, cap Initial Confinement, or recommend Probation)
+      const classHierarchy = [
+        'Class A Felony', 'Class B Felony', 'Class C Felony', 'Class D Felony',
+        'Class E Felony', 'Class F Felony', 'Class G Felony', 'Class H Felony',
+        'Class I Felony', 'Class A Misdemeanor', 'Class B Misdemeanor'
+      ];
+      const curIdx = classHierarchy.indexOf(penalty.effectiveClass);
+      let offeredClass = penalty.effectiveClass;
+
+      // Drop 1 class if moderate evidence or first-time offender (except Class A Homicide which stays Class A or drops to B in rare cases)
+      if (curIdx > 0 && curIdx < classHierarchy.length - 1 && (metrics.stateStrength < 78 || state.defendant.priorRecord === 'none')) {
+        offeredClass = classHierarchy[curIdx + 1];
+      }
+
+      const offPen = WI_PENALTY_CLASSES[offeredClass];
+      let recIC = 0;
+      let recES = 0;
+      let probYears = 0;
+
+      if (!offPen.isFelony) {
+        recIC = state.defendant.priorRecord === 'none' ? 0 : 0.25; // 0 or 3 months jail
+        probYears = 1.5;
+      } else if (offeredClass === 'Class A Felony') {
+        recIC = 28; // Joint recommendation on ES eligibility date
+        recES = 999;
+      } else {
+        // Low-level felonies (G, H, I) with no prior felony often get Probation + Conditional Jail
+        if (['Class G Felony', 'Class H Felony', 'Class I Felony'].includes(offeredClass) && state.defendant.priorRecord !== 'felony_repeater' && crime.id !== 'owi_4th') {
+          recIC = 0;
+          probYears = 3;
+        } else if (crime.id === 'owi_4th') {
+          recIC = 0.25; // 90 days jail / 6 mos
+          probYears = 3;
+        } else {
+          const factor = 0.28 + (county.daAggression * 0.18);
+          recIC = Math.max(1, Math.round(offPen.maxIC * factor * 2) / 2);
+          recES = Math.max(1, Math.round(offPen.maxES * 0.5 * 2) / 2);
+        }
+      }
+
+      let desc = `Plead Guilty/No Contest to amended <strong>${offeredClass}</strong>; all penalty enhancers dismissed &amp; read-in (§ 973.20). `;
+      if (offeredClass === 'Class A Felony') {
+        desc += `Joint recommendation for Life imprisonment with Extended Supervision eligibility after ${recIC} years.`;
+      } else if (probYears > 0 && recIC === 0) {
+        desc += `State recommends ${probYears} years WI DOC Probation (Imposed &amp; Stayed prison sentence) + 60 days conditional county jail with Huber privileges.`;
+      } else if (!offPen.isFelony) {
+        desc += `State recommends ${Math.round(recIC * 12)} months County Jail (Huber eligible) or ${probYears} yrs Probation.`;
+      } else {
+        desc += `State caps prison recommendation at <strong>${recIC} years Initial Confinement + ${recES} years Extended Supervision</strong>.`;
+      }
+
+      state.pleaOffer = {
+        headline: `District Attorney Plea Agreement (${offeredClass})`,
+        terms: desc,
+        reducedClass: offeredClass,
+        recICYears: recIC,
+        recESYears: recES,
+        probationYears: probYears,
+        dismissedEnhancers: true
+      };
+    }
+
+    function renderPhase3() {
+      const metrics = calculateEvidentiaryMetrics();
+      const crime = getCrime();
+
+      const motionsList = [
+        {
+          id: 'suppress_4th',
+          name: '4th Amendment Motion to Suppress Evidence',
+          cite: 'Wis. Stat. § 971.31(2) / Terry v. Ohio',
+          desc: 'Challenges constitutionality of police stop, search, or warrantless seizure.'
+        },
+        {
+          id: 'suppress_miranda',
+          name: 'Miranda-Goodchild Confession Hearing',
+          cite: 'State ex rel. Goodchild v. Burke (1965)',
+          desc: 'Challenges admissibility and voluntariness of statements made to police.'
+        },
+        {
+          id: 'dismiss_probable_cause',
+          name: 'Motion to Dismiss Penalty Enhancers',
+          cite: 'Wis. Stat. § 971.31 / State v. Haugen',
+          desc: 'Argues Criminal Complaint lacks sufficient facts to support statutory enhancers.'
+        }
+      ];
+
+      const html = `
+        <div class="glass-panel rounded-xl p-5 sm:p-6 fade-in space-y-6">
+          <div class="border-b border-court-border pb-4">
+            <span class="text-xs font-mono uppercase tracking-widest text-amber-400">Phase 03 // Pre-Trial Motions &amp; Plea Negotiations</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Constitutional Motion Practice &amp; DA Plea Offer</h2>
+            <p class="text-sm text-slate-400 mt-1">Over 93% of Wisconsin criminal cases resolve before trial via plea agreements. Litigate constitutional suppression motions first to test the State's evidence and improve plea leverage.</p>
+          </div>
+
+          <!-- Pre-Trial Motions Section -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <label class="text-xs font-mono uppercase tracking-wider text-amber-400">1. File Pre-Trial Evidentiary Motions (Wis. Stat. § 971.31)</label>
+              <span class="text-[11px] font-mono text-slate-400">Defense Leverage: <strong class="text-emerald-400">${metrics.defenseLeverage}%</strong></span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${motionsList.map(m => {
+                const filed = state.motionsFiled.includes(m.id);
+                const result = state.motionResults.find(r => r.id === m.id);
+                return `
+                  <div class="p-3.5 rounded-xl glass-card flex flex-col justify-between">
+                    <div>
+                      <div class="text-xs font-bold text-white">${m.name}</div>
+                      <div class="text-[10px] font-mono text-amber-400 mt-0.5">${m.cite}</div>
+                      <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">${m.desc}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-court-border/70">
+                      ${!filed ? `
+                        <button onclick="fileMotion('${m.id}')" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 hover:border-amber-500/40 text-xs font-mono font-semibold text-slate-200 transition">
+                          File &amp; Argue Motion
+                        </button>
+                      ` : `
+                        <span class="block text-center py-1.5 px-2 rounded text-[11px] font-mono font-bold ${result.granted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">
+                          ${result.granted ? 'GRANTED' : 'DENIED'}
+                        </span>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Motion Rulings Feed -->
+            ${state.motionResults.length > 0 ? `
+              <div class="mt-3 space-y-2">
+                ${state.motionResults.map(r => `
+                  <div class="p-3 rounded-lg border text-xs ${r.granted ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/25 border-rose-500/35 text-rose-200'}">
+                    <div class="font-mono font-bold mb-0.5">${r.title}</div>
+                    <div>${r.rulingText}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Formal District Attorney Plea Offer Card -->
+          <div class="bg-gradient-to-br from-slate-900 to-court-bg border border-amber-500/40 rounded-xl p-4 sm:p-5 space-y-3 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">2. Formal Plea Offer from ${state.prosecutor}</span>
+              <span class="px-2.5 py-0.5 rounded text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">Wis. Stat. § 971.08</span>
+            </div>
+            <h3 class="text-base font-bold text-white">${state.pleaOffer.headline}</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${state.pleaOffer.terms}</p>
+            <div class="text-[11px] font-mono text-slate-400 bg-court-bg/80 p-2.5 rounded-lg border border-court-border">
+              <strong>Judicial Reminder (State v. Hampton):</strong> Under Wisconsin law, the sentencing judge is not bound by the prosecutor's sentencing recommendation and may impose up to the statutory maximum of the amended charge.
+            </div>
+          </div>
+
+          <!-- Decision Buttons: Accept Plea vs. Demand Trial -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-court-border">
+            <button onclick="acceptPleaDeal()" class="p-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/50 text-left transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-emerald-300 group-hover:text-emerald-200">Accept Plea Agreement</span>
+                <span class="text-xs font-mono text-emerald-400">&rarr; SENTENCING</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Waive right to jury trial, complete Plea Questionnaire/Waiver of Rights (Form CR-227), and proceed directly to sentencing.</p>
+            </button>
+
+            <button onclick="advanceToPhase4()" class="p-4 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/50 text-left transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-amber-300 group-hover:text-amber-200">Reject Offer &amp; Demand Trial</span>
+                <span class="text-xs font-mono text-amber-400">&rarr; VOIR DIRE</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${crime.penaltyClass === 'Civil Forfeiture' ? 'Proceed to Municipal/Circuit Court trial.' : 'Invoke 6th Amendment & Wis. Const. Art. I, § 7 right to a unanimous 12-person jury trial.'}</p>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-stage').innerHTML = html;
+      renderSidebar();
+    }
+
+    function acceptPleaDeal() {
+      state.pleaAccepted = true;
+      logDocket('PLEA', `Defendant accepted plea agreement (${state.pleaOffer.reducedClass}). Plea colloquy conducted under Wis. Stat. § 971.08.`, 'border-emerald-400');
+      advanceToPhase5(true);
+    }
+
+    // =========================================================================
+    // PHASE 4: JURY SELECTION (VOIR DIRE) & TRIAL SIMULATION
+    // =========================================================================
+
+    function advanceToPhase4() {
+      state.phase = 4;
+      state.pleaAccepted = false;
+      state.selectedStrikes = [];
+      generateJuryPool();
+      logDocket('TRIAL', `Plea offer rejected. Case called for Jury Trial in ${getCounty().name} Circuit Court. Venire panel sworn for Voir Dire.`, 'border-amber-500');
+      renderPhase4();
+    }
+
+    function generateJuryPool() {
+      const county = getCounty();
+      const professions = [
+        { role: 'Retired Police Sergeant', bias: 0.25, note: 'Strong deference to law enforcement testimony.' },
+        { role: 'Public High School Teacher', bias: -0.14, note: 'Values rehabilitation and scrutinizes circumstantial evidence.' },
+        { role: 'Small Business Owner', bias: 0.12, note: 'Concerned about property/violent crime impacts.' },
+        { role: 'Registered Nurse (ER)', bias: -0.05, note: 'Analytical, focused on forensic and medical proof.' },
+        { role: 'Software Engineer', bias: -0.12, note: 'Demands high standard of proof beyond reasonable doubt.' },
+        { role: 'Insurance Claims Adjuster', bias: 0.15, note: 'Skeptical of alibis and self-defense narratives.' },
+        { role: 'Social Worker', bias: -0.22, note: 'Empathetic to systemic factors; requires rock-solid proof.' },
+        { role: 'Manufacturing Supervisor', bias: 0.10, note: 'Law-and-order leaning, follows jury instructions strictly.' },
+        { role: 'University Graduate Student', bias: -0.18, note: 'Critical of warrantless police searches.' },
+        { role: 'Accountant / CPA', bias: 0.04, note: 'Methodical, detail-oriented on timeline inconsistencies.' },
+        { role: 'Correctional Officer (Neighboring County)', bias: 0.28, note: 'Heavy pro-prosecution bias; prime target for defense strike.' },
+        { role: 'Freelance Graphic Designer', bias: -0.10, note: 'Independent thinker, open to self-defense arguments.' },
+        { role: 'Bank Branch Manager', bias: 0.14, note: 'Strict view on financial and property offenses.' },
+        { role: 'Union Electrician', bias: -0.04, note: 'Pragmatic, skeptical of government overreach.' },
+        { role: 'Stay-at-Home Parent', bias: 0.06, note: 'Concerned with neighborhood safety.' },
+        { role: 'Paralegal (Civil Litigation)', bias: -0.08, note: 'Understands legal burdens and presumption of innocence.' }
+      ];
+
+      // Shuffle and pick 16 venire members (12 seated + 4 peremptory strike targets under Wis. Stat. § 972.03)
+      const shuffled = [...professions].sort(() => Math.random() - 0.5).slice(0, 16);
+      state.juryPool = shuffled.map((p, idx) => ({
+        id: idx + 1,
+        seat: `Juror #${idx + 1}`,
+        age: Math.floor(24 + Math.random() * 44),
+        role: p.role,
+        bias: Number((p.bias + county.juryLean * 0.4).toFixed(2)),
+        note: p.note
+      }));
+    }
+
+    function toggleJurorStrike(id) {
+      const maxStrikes = 4; // Wis. Stat. § 972.03 (4 peremptory strikes in standard felony/misd trials)
+      if (state.selectedStrikes.includes(id)) {
+        state.selectedStrikes = state.selectedStrikes.filter(s => s !== id);
+      } else {
+        if (state.selectedStrikes.length >= maxStrikes) {
+          showToast(`Maximum ${maxStrikes} peremptory strikes allowed under Wis. Stat. § 972.03.`);
+          return;
+        }
+        state.selectedStrikes.push(id);
+      }
+      renderPhase4();
+    }
+
+    function renderPhase4() {
+      const county = getCounty();
+      const crime = getCrime();
+      const metrics = calculateEvidentiaryMetrics();
+      const maxStrikes = 4;
+
+      const html = `
+        <div class="glass-panel rounded-xl p-5 sm:p-6 fade-in space-y-6">
+          <div class="border-b border-court-border pb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-widest text-amber-400">Phase 04 // Jury Selection (Voir Dire) &amp; Trial</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">${county.name} Venire Panel &amp; Trial Litigation</h2>
+              <p class="text-sm text-slate-400 mt-1">Under <strong>Wis. Stat. § 972.03</strong>, the defense may exercise up to <strong>4 peremptory strikes</strong> (subject to <em>Batson v. Kentucky</em> equal protection rules) to impanel the final 12-person trial jury.</p>
+            </div>
+            <div class="bg-court-bg px-3.5 py-2 rounded-xl border border-amber-500/40 text-right font-mono">
+              <span class="text-[10px] text-slate-400 block">STRIKES USED</span>
+              <span class="text-base font-bold text-amber-400">${state.selectedStrikes.length} / ${maxStrikes}</span>
+            </div>
+          </div>
+
+          <!-- Venire Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase text-slate-400">Click up to 4 unfavorable venire members to strike from the jury box:</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+              ${state.juryPool.map(j => {
+                const struck = state.selectedStrikes.includes(j.id);
+                const leanLabel = j.bias > 0.12 ? 'Pro-State Lean' : j.bias < -0.10 ? 'Defense-Friendly' : 'Neutral / Balanced';
+                const leanColor = j.bias > 0.12 ? 'text-rose-400' : j.bias < -0.10 ? 'text-emerald-400' : 'text-slate-400';
+                return `
+                  <button type="button" onclick="toggleJurorStrike(${j.id})" class="text-left p-3 rounded-xl border transition ${struck ? 'bg-rose-950/35 border-rose-500/60 opacity-65' : 'glass-card'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-mono font-bold ${struck ? 'line-through text-rose-300' : 'text-amber-400'}">${j.seat} (Age ${j.age})</span>
+                      <span class="text-[10px] font-mono ${struck ? 'text-rose-300 font-bold' : leanColor}">${struck ? 'STRUCK' : leanLabel}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-white mt-1">${j.role}</div>
+                    <p class="text-[11px] text-slate-400 mt-1 leading-snug">${j.note}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Trial Strategy & Burden of Proof Summary -->
+          <div class="bg-court-bg/75 border border-court-border rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div>
+              <span class="font-mono text-amber-400 font-semibold block mb-1">WI JI-Criminal 140 (Burden of Proof)</span>
+              <p class="text-slate-300">The State must prove every element of <strong>${crime.name}</strong> beyond a reasonable doubt. Verdict must be unanimous (12–0).</p>
+            </div>
+            <div>
+              <span class="font-mono text-emerald-400 font-semibold block mb-1">Defense Trial Posture</span>
+              <p class="text-slate-300">
+                ${state.modifiers.selfDefenseClaim
+                  ? 'Presenting affirmative Self-Defense (WI JI-Criminal 800/805). State must disprove privilege beyond a reasonable doubt.'
+                  : 'Attacking chain of custody, witness credibility, and absence of proof beyond a reasonable doubt.'}
+              </p>
+            </div>
+            <div>
+              <span class="font-mono text-slate-300 font-semibold block mb-1">Trial Metrics</span>
+              <p class="text-slate-400">Admissible State Proof: <strong class="text-white">${metrics.stateStrength}%</strong><br>Defense Leverage: <strong class="text-emerald-400">${metrics.defenseLeverage}%</strong></p>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-court-border">
+            <span class="text-xs font-mono text-slate-400">Impanel jury, hear testimony, deliver closing arguments, and receive verdict.</span>
+            <button onclick="executeJuryTrial()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+              <span>Impanel Jury &amp; Proceed to Verdict</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-stage').innerHTML = html;
+      renderSidebar();
+    }
+
+    function executeJuryTrial() {
+      const metrics = calculateEvidentiaryMetrics();
+      const remainingJurors = state.juryPool.filter(j => !state.selectedStrikes.includes(j.id)).slice(0, 12);
+      const avgJuryBias = remainingJurors.reduce((acc, j) => acc + j.bias, 0) / remainingJurors.length;
+
+      // Calculate conviction probability
+      let convictProb = (metrics.stateStrength / 100) * 0.85 - (metrics.defenseLeverage / 100) * 0.45 + avgJuryBias;
+      if (state.counselType === 'prose') convictProb += 0.18;
+      if (state.counselType === 'private') convictProb -= 0.08;
+      convictProb = Math.max(0.08, Math.min(0.95, convictProb));
+
+      const roll = Math.random();
+      let verdict = 'GUILTY';
+      let narrative = '';
+
+      if (roll > convictProb + 0.10) {
+        verdict = 'NOT GUILTY';
+        narrative = `After 3.5 hours of deliberation, the 12-person jury returns a unanimous verdict of <strong>NOT GUILTY</strong> on all counts. ${state.modifiers.selfDefenseClaim ? 'Jurors credited the statutory self-defense privilege under Wis. Stat. § 939.48.' : 'The jury found the State failed to meet its burden beyond a reasonable doubt.'} Judgment of Acquittal entered; defendant ordered immediately discharged (unless held on a separate WI DOC revocation).`;
+      } else if (roll > convictProb) {
+        verdict = 'HUNG JURY (MISTRIAL)';
+        narrative = `After 9 hours of deliberation, the foreperson notifies ${state.judge} that the jury is deadlocked 10–2 and unable to reach a unanimous verdict. The Court declares a <strong>Mistrial</strong>. Under Wis. Stat. § 972.08, the State typically resolves hung cases with a substantially reduced misdemeanor/probation offer rather than retrying.`;
+      } else {
+        verdict = 'GUILTY';
+        narrative = `Following two days of testimony and closing arguments, the 12-person jury returns a unanimous verdict of <strong>GUILTY</strong> on Count 1${getEffectivePenalty().enhancers.length ? ' and finds the statutory penalty enhancers proven beyond a reasonable doubt' : ''}. ${state.judge} adjudges the defendant guilty and orders a Pre-Sentence Investigation (PSI) by the Wisconsin Department of Corrections.`;
+      }
+
+      state.trialOutcome = {
+        verdict,
+        narrative,
+        convictProb: Math.round(convictProb * 100),
+        avgJuryBias: avgJuryBias.toFixed(2)
+      };
+
+      logDocket('VERDICT', `Jury returned verdict: ${verdict}.`, verdict === 'NOT GUILTY' ? 'border-emerald-400' : 'border-rose-500');
+      advanceToPhase5(false);
+    }
+
+    // =========================================================================
+    // PHASE 5: TRUTH-IN-SENTENCING (§ 973.01) & WI DOC FACILITY PLACEMENT
+    // =========================================================================
+
+    function advanceToPhase5(viaPlea) {
+      state.phase = 5;
+      const crime = getCrime();
+      const county = getCounty();
+      const penalty = getEffectivePenalty();
+
+      // Handle Acquittal or Hung Jury
+      if (!viaPlea && state.trialOutcome && state.trialOutcome.verdict === 'NOT GUILTY') {
+        state.sentenceResult = {
+          outcomeType: 'ACQUITTED',
+          icYears: 0,
+          esYears: 0,
+          probationYears: 0,
+          facility: null,
+          intakeFacility: null,
+          supervisionRevoked: state.defendant.onSupervision
+        };
+        renderPhase5();
+        return;
+      }
+
+      if (!viaPlea && state.trialOutcome && state.trialOutcome.verdict === 'HUNG JURY (MISTRIAL)') {
+        state.sentenceResult = {
+          outcomeType: 'MISTRIAL_DISMISSED',
+          icYears: 0,
+          esYears: 0,
+          probationYears: 1,
+          facility: { name: `${county.jail} (Time Served)`, location: county.name, security: 'County Jail', desc: 'Post-mistrial stipulated misdemeanor resolution with credit for time served.' },
+          intakeFacility: null,
+          supervisionRevoked: false
+        };
+        renderPhase5();
+        return;
+      }
+
+      // Calculate Exact Sentence (Plea vs. Post-Trial Conviction "Trial Tax" Reality)
+      let effectiveClass = viaPlea ? state.pleaOffer.reducedClass : penalty.effectiveClass;
+      let effPen = WI_PENALTY_CLASSES[effectiveClass] || penalty;
+
+      // Civil Forfeiture (1st OWI)
+      if (effectiveClass === 'Civil Forfeiture') {
+        state.sentenceResult = {
+          outcomeType: 'CIVIL_FORFEITURE',
+          effectiveClass,
+          icYears: 0,
+          esYears: 0,
+          probationYears: 0,
+          fineTotal: 865,
+          facility: { name: 'None (Non-Criminal Traffic Forfeiture)', location: 'Out of Custody', security: 'N/A', desc: '1st-offense OWI without injury or minor passenger carries no jail in Wisconsin, but triggers a 6–9 month DOT revocation and mandatory AODA assessment.' },
+          intakeFacility: null
+        };
+        logDocket('DISPOSITION', 'Civil judgment entered: $865 forfeiture/surcharges, 7-month license revocation, AODA assessment.', 'border-amber-400');
+        renderPhase5();
+        return;
+      }
+
+      let icYears = 0;
+      let esYears = 0;
+      let probationYears = 0;
+      let isPrison = false;
+
+      if (viaPlea) {
+        icYears = state.pleaOffer.recICYears;
+        esYears = state.pleaOffer.recESYears;
+        probationYears = state.pleaOffer.probationYears;
+        // Judge occasionally adjusts slightly (+/- 10%) under State v. Hampton
+        if (icYears >= 2 && county.daAggression > 0.8) {
+          icYears = Math.round((icYears * 1.1) * 2) / 2;
+        }
+      } else {
+        // Post-Trial Sentencing under State v. Gallion (2004 WI 42)
+        if (effectiveClass === 'Class A Felony') {
+          icYears = state.defendant.priorRecord === 'felony_repeater' ? 999 : 36; // 999 = Life without ES eligibility
+          esYears = 999;
+        } else if (!effPen.isFelony) {
+          icYears = state.defendant.priorRecord === 'none' ? 0.25 : 0.65; // 3 to 8 months County Jail
+          probationYears = 1.5;
+        } else {
+          // Felony Trial Conviction
+          if (['Class H Felony', 'Class I Felony'].includes(effectiveClass) && state.defendant.priorRecord === 'none' && crime.id !== 'owi_4th') {
+            icYears = 0.5; // 6 months conditional jail
+            probationYears = 3;
+          } else {
+            const severityRatio = 0.42 + (county.daAggression * 0.22) + (state.defendant.priorRecord === 'felony_repeater' ? 0.15 : 0);
+            const maxCapIC = viaPlea ? effPen.maxIC : penalty.maxIC;
+            const maxCapES = viaPlea ? effPen.maxES : penalty.maxES;
+            icYears = Math.min(maxCapIC, Math.max(1, Math.round(maxCapIC * severityRatio * 2) / 2));
+            esYears = Math.min(maxCapES, Math.max(1, Math.round(maxCapES * 0.65 * 2) / 2));
+          }
+        }
+      }
+
+      // In Wisconsin, sentences > 1 year Initial Confinement are served in WI State Prison (WI DOC); <= 1 year is County Jail
+      isPrison = (effectiveClass === 'Class A Felony') || (effPen.isFelony && icYears > 1);
+
+      let intakeFacility = null;
+      let permFacility = null;
+
+      if (isPrison) {
+        intakeFacility = state.defendant.sex === 'Female' ? WI_DOC_FACILITIES.intakeFemale : WI_DOC_FACILITIES.intakeMale;
+        if (state.defendant.sex === 'Female') {
+          permFacility = WI_DOC_FACILITIES.intakeFemale;
+        } else if (effectiveClass === 'Class A Felony' || icYears >= 12 || crime.baseSeverity >= 8) {
+          permFacility = WI_DOC_FACILITIES.max[Math.floor(Math.random() * WI_DOC_FACILITIES.max.length)];
+        } else if (icYears >= 3 || crime.baseSeverity >= 5) {
+          permFacility = WI_DOC_FACILITIES.medium[Math.floor(Math.random() * WI_DOC_FACILITIES.medium.length)];
+        } else {
+          permFacility = WI_DOC_FACILITIES.minimum[Math.floor(Math.random() * WI_DOC_FACILITIES.minimum.length)];
+        }
+      } else {
+        const months = Math.max(1, Math.round(icYears * 12));
+        permFacility = {
+          name: `${county.jail} (Huber Work-Release Eligible)`,
+          location: county.name,
+          security: 'County Correctional / Work-Release (§ 303.08)',
+          desc: `Sentences of 1 year or less (or conditional probation jail time) are served locally in the county jail rather than state prison. Eligible for Huber Law work-release privileges unless revoked.`
+        };
+      }
+
+      // ERP (Earned Release Program / Substance Abuse Program) eligibility under Wis. Stat. § 302.05
+      const erpEligible = isPrison && !['Class A Felony', 'Class B Felony', 'Class C Felony'].includes(effectiveClass) && !state.modifiers.dangerousWeapon;
+
+      state.sentenceResult = {
+        outcomeType: isPrison ? 'STATE_PRISON' : 'PROBATION_OR_JAIL',
+        effectiveClass,
+        icYears,
+        esYears,
+        probationYears,
+        isPrison,
+        intakeFacility,
+        facility: permFacility,
+        erpEligible,
+        dnaSurcharge: effPen.isFelony ? 250 : 200,
+        courtCosts: 518
+      };
+
+      logDocket('SENTENCE', isPrison
+        ? `Sentenced to ${icYears === 999 ? 'Life w/o ES' : icYears + ' yrs Initial Confinement + ' + esYears + ' yrs Extended Supervision'}. Remanded to WI DOC.`
+        : `Sentenced to ${probationYears > 0 ? probationYears + ' yrs Probation + ' : ''}${Math.round(icYears * 12)} mos County Jail.`,
+        'border-amber-500'
+      );
+
+      renderPhase5();
+    }
+
+    function renderPhase5() {
+      const res = state.sentenceResult;
+      const crime = getCrime();
+      const county = getCounty();
+      const penalty = getEffectivePenalty();
+
+      // Special Case: Acquittal
+      if (res.outcomeType === 'ACQUITTED') {
+        document.getElementById('main-stage').innerHTML = `
+          <div class="glass-panel rounded-xl p-6 fade-in space-y-6 border-emerald-500/40">
+            <div class="bg-emerald-950/35 border border-emerald-500/50 rounded-xl p-5">
+              <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">Final Judgment // Acquittal</span>
+              <h2 class="text-2xl font-bold text-white mt-1">NOT GUILTY — Judgment of Acquittal Entered</h2>
+              <p class="text-sm text-slate-200 mt-2 leading-relaxed">${state.trialOutcome.narrative}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="bg-court-bg/80 p-4 rounded-xl border border-court-border">
+                <span class="font-mono text-amber-400 font-semibold block mb-1">Double Jeopardy Protection (5th Amendment)</span>
+                <p class="text-slate-300">Under the 5th Amendment and Wis. Const. Art. I, § 8, the State of Wisconsin is permanently barred from retrying you on these charges.</p>
+              </div>
+              <div class="bg-court-bg/80 p-4 rounded-xl border border-court-border">
+                <span class="font-mono text-amber-400 font-semibold block mb-1">CCAP Public Record &amp; Bond Refund</span>
+                <p class="text-slate-300">Any posted cash bail is refunded (less any unrelated warrants). The CCAP entry will reflect "Acquitted / Dismissed on Merits."</p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-court-border flex justify-end">
+              <button onclick="resetSimulation()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Simulate Another Wisconsin Case</button>
+            </div>
+          </div>
+        `;
+        renderSidebar();
+        return;
+      }
+
+      // Format Sentence Headline
+      let sentenceHeadline = '';
+      let sentenceSub = '';
+      if (res.outcomeType === 'MISTRIAL_DISMISSED') {
+        sentenceHeadline = 'Mistrial (Hung Jury) &rarr; Stipulated Time-Served Resolution';
+        sentenceSub = state.trialOutcome.narrative;
+      } else if (res.outcomeType === 'CIVIL_FORFEITURE') {
+        sentenceHeadline = `$${res.fineTotal} Total Forfeiture + 7-Month DOT License Revocation`;
+        sentenceSub = 'Non-criminal traffic judgment under Wis. Stat. § 346.65(2)(am)1. Mandatory Alcohol and Other Drug Abuse (AODA) assessment required.';
+      } else if (res.isPrison) {
+        if (res.icYears === 999) {
+          sentenceHeadline = 'Mandatory Life Imprisonment (Ineligible for Extended Supervision)';
+          sentenceSub = 'Pursuant to Wis. Stat. § 973.014(1g)(a)3, the Court orders life confinement without eligibility for release to Extended Supervision.';
+        } else if (res.effectiveClass === 'Class A Felony') {
+          sentenceHeadline = `Life Imprisonment (ES Eligibility After ${res.icYears} Years)`;
+          sentenceSub = `Pursuant to Wis. Stat. § 973.014(1g)(a)2, you must serve ${res.icYears} full years before petitioning the sentencing court for Extended Supervision.`;
+        } else {
+          sentenceHeadline = `${res.icYears + res.esYears} Years Bifurcated Sentence (§ 973.01)`;
+          sentenceSub = `<strong>${res.icYears} Years Initial Confinement (Prison)</strong> + <strong>${res.esYears} Years Extended Supervision (Parole Equivalent)</strong>. Under Wisconsin Truth-in-Sentencing (enacted 1999), there is NO discretionary parole board—you serve 100% of Initial Confinement unless reduced by Earned Release.`;
+        }
+      } else {
+        const jailMos = Math.round(res.icYears * 12);
+        sentenceHeadline = res.probationYears > 0
+          ? `${res.probationYears} Years WI DOC Probation + ${jailMos} Months Conditional County Jail`
+          : `${jailMos} Months County Jail (Huber Work-Release Eligible)`;
+        sentenceSub = 'Supervised by the WI DOC Division of Community Corrections (DCC). Violating probation rules triggers revocation and execution of the underlying prison/jail term.';
+      }
+
+      const html = `
+        <div class="glass-panel rounded-xl p-5 sm:p-6 fade-in space-y-6">
+          <!-- Verdict / Plea Banner -->
+          <div class="border-b border-court-border pb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-mono uppercase tracking-widest text-amber-400">Phase 05 // Final Judgment of Conviction &amp; WI DOC Placement</span>
+              <span class="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold ${state.pleaAccepted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                ${state.pleaAccepted ? 'RESOLVED BY PLEA AGREEMENT' : 'CONVICTED AT JURY TRIAL'}
+              </span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">${sentenceHeadline}</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${sentenceSub}</p>
+          </div>
+
+          ${!state.pleaAccepted && state.trialOutcome ? `
+            <div class="bg-rose-950/25 border border-rose-500/35 rounded-xl p-3.5 text-xs text-rose-200">
+              <strong class="font-mono uppercase block mb-0.5">Jury Trial Summary:</strong>
+              ${state.trialOutcome.narrative}
+            </div>
+          ` : ''}
+
+          <!-- WI DOC Correctional Facility Placement Cards -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-amber-400">Correctional Facility Assignment &amp; Custody Classification</h3>
+            
+            <div class="grid grid-cols-1 ${res.intakeFacility ? 'md:grid-cols-2' : ''} gap-4">
+              ${res.intakeFacility ? `
+                <div class="bg-court-bg/85 border border-court-border rounded-xl p-4 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Step 1: WI DOC Intake (4–10 Weeks)</span>
+                    <span class="text-[11px] font-mono text-slate-400">${res.intakeFacility.location}</span>
+                  </div>
+                  <div class="text-base font-bold text-white pt-1">${res.intakeFacility.name}</div>
+                  <div class="text-[11px] font-mono text-amber-400">${res.intakeFacility.security}</div>
+                  <p class="text-xs text-slate-300 leading-relaxed pt-1">${res.intakeFacility.desc}</p>
+                </div>
+              ` : ''}
+
+              <div class="bg-court-bg/85 border border-amber-500/40 rounded-xl p-4 space-y-1.5 shadow-md">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">${res.intakeFacility ? 'Step 2: Permanent Placement' : 'Custodial Placement'}</span>
+                  <span class="text-[11px] font-mono text-slate-400">${res.facility.location}</span>
+                </div>
+                <div class="text-base font-bold text-white pt-1">${res.facility.name}</div>
+                <div class="text-[11px] font-mono text-amber-400">${res.facility.security}</div>
+                <p class="text-xs text-slate-300 leading-relaxed pt-1">${res.facility.desc}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Truth-in-Sentencing Programs, Surcharges & Collateral Consequences -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-court-bg/70 p-3.5 rounded-xl border border-court-border">
+              <span class="font-mono text-amber-400 font-semibold block mb-1">Early Release Eligibility</span>
+              <p class="text-slate-300 leading-relaxed">
+                ${res.erpEligible
+                  ? '<strong>Eligible for Earned Release Program (ERP / § 302.05):</strong> Upon completing substance abuse treatment in prison, remaining Initial Confinement is converted into Extended Supervision.'
+                  : '<strong>Ineligible for ERP / CIP:</strong> Violent, firearm, or Class A–C felony restrictions require serving 100% of Initial Confinement day-for-day.'}
+              </p>
+            </div>
+
+            <div class="bg-court-bg/70 p-3.5 rounded-xl border border-court-border">
+              <span class="font-mono text-amber-400 font-semibold block mb-1">Mandatory Financial Obligations</span>
+              <p class="text-slate-300 leading-relaxed">
+                DNA Surcharge: <strong>$${res.dnaSurcharge || 0}</strong> (§ 973.046)<br>
+                Court Costs/Victim-Witness: <strong>$${res.courtCosts || 250}</strong><br>
+                Restitution (§ 973.20): Collected via 25%–50% prison wage garnishment.
+              </p>
+            </div>
+
+            <div class="bg-court-bg/70 p-3.5 rounded-xl border border-court-border">
+              <span class="font-mono text-amber-400 font-semibold block mb-1">Civil &amp; Collateral Consequences</span>
+              <p class="text-slate-300 leading-relaxed">
+                ${WI_PENALTY_CLASSES[res.effectiveClass]?.isFelony
+                  ? '• Lifetime federal &amp; WI firearm ban (§ 941.29)<br>• Voting rights suspended until ALL Initial Confinement &amp; Extended Supervision are completed (Wis. Stat. § 6.03(1)(b))<br>• Permanent CCAP record (no felony expungement over age 25).'
+                  : '• Misdemeanor conviction remains visible on public CCAP database unless expungement was granted at sentencing under Wis. Stat. § 973.015 (defendant under age 25).'}
+              </p>
+            </div>
+          </div>
+
+          <!-- Real-World Wisconsin Statistical Benchmark Comparison -->
+          <div class="bg-slate-900/90 border border-court-border rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">WI Sentencing Commission &amp; DOC Statistical Benchmark</span>
+              <span class="text-[11px] font-mono text-amber-400">${crime.name}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-mono">
+              <div class="bg-court-bg p-2.5 rounded-lg border border-court-border">
+                <span class="text-[10px] text-slate-400 block">YOUR INITIAL CONFINEMENT</span>
+                <span class="text-sm font-bold text-white">${res.icYears === 999 ? 'LIFE' : res.icYears + ' Yrs'}</span>
+              </div>
+              <div class="bg-court-bg p-2.5 rounded-lg border border-court-border">
+                <span class="text-[10px] text-slate-400 block">WI STATEWIDE AVG IC</span>
+                <span class="text-sm font-bold text-amber-400">${crime.realWorldAvgIC} Yrs</span>
+              </div>
+              <div class="bg-court-bg p-2.5 rounded-lg border border-court-border">
+                <span class="text-[10px] text-slate-400 block">RESOLUTION PATH</span>
+                <span class="text-sm font-bold text-emerald-400">${state.pleaAccepted ? 'Plea (93% Norm)' : 'Trial (7% Rare)'}</span>
+              </div>
+              <div class="bg-court-bg p-2.5 rounded-lg border border-court-border">
+                <span class="text-[10px] text-slate-400 block">VENUE</span>
+                <span class="text-sm font-bold text-slate-200">${county.name.replace(' County', '')}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-court-border">
+            <button onclick="rerunFromPreTrial()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono font-semibold transition">
+              &larr; Rewind to Plea / Trial Decision
+            </button>
+            <button onclick="resetSimulation()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-sm shadow-lg transition">
+              Design New Offense &amp; Fact Pattern
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('main-stage').innerHTML = html;
+      renderSidebar();
+    }
+
+    function rerunFromPreTrial() {
+      state.phase = 3;
+      state.pleaAccepted = false;
+      state.trialOutcome = null;
+      state.sentenceResult = null;
+      logDocket('REWIND', 'Returned to Pre-Trial conference to test alternate Plea vs. Trial outcome.', 'border-amber-400');
+      renderPhase3();
+    }
+
+    function resetSimulation() {
+      state = {
+        phase: 1,
+        caseNumber: generateCaseNumber('CF'),
+        countyId: 'milwaukee',
+        judge: 'Hon. M. J. Kowalski',
+        prosecutor: 'ADA R. Vance',
+        crimeId: 'armed_robbery',
+        defendant: {
+          age: 26,
+          sex: 'Male',
+          priorRecord: 'none',
+          onSupervision: false,
+          indigent: true
+        },
+        modifiers: {
+          dangerousWeapon: false,
+          domesticAbuse: false,
+          schoolZone: false,
+          hateCrime: false,
+          selfDefenseClaim: false
+        },
+        evidence: {
+          searchIssue: 'none',
+          mirandaIssue: 'none',
+          physicalStrength: 'strong'
+        },
+        counselType: 'spd',
+        bailStatus: 'Pending',
+        bailAmount: 0,
+        motionsFiled: [],
+        motionResults: [],
+        pleaOffer: null,
+        pleaAccepted: false,
+        juryPool: [],
+        selectedStrikes: [],
+        trialOutcome: null,
+        sentenceResult: null,
+        docketLog: [{
+          tag: 'INIT',
+          text: 'New case file initialized. Configure offense parameters in Phase 01.',
+          colorClass: 'border-amber-500',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        }]
+      };
+      renderPhase1();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      resetSimulation();
+    });
+  </script>
+</body>
+</html>
