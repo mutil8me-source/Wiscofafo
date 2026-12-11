@@ -8,7 +8,7 @@
 </head>
 <body class="text-slate-200 font-sans min-h-screen">
 <header class="sticky top-0 z-10 bg-court-panel/95 border-b border-court-border backdrop-blur"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-white font-bold tracking-wide">WISCONSIN // CIRCUIT COURT SIMULATION</h1><p class="text-xs text-slate-400 font-mono">Truth-in-Sentencing · WI DOC · CCAP simulation</p></div><div class="flex items-center gap-2"><span id="steps" class="text-xs font-mono text-amber-300"></span><button onclick="reset()" class="px-3 py-2 text-xs rounded bg-slate-800 border border-slate-700">New Case</button></div></div><p class="text-center text-[11px] text-slate-400 bg-slate-950 py-1"><b class="text-amber-400">EDUCATIONAL SIMULATION:</b> Not legal advice; outcomes are illustrative and do not predict real cases.</p></header>
-<main class="max-w-7xl mx-auto p-4 grid lg:grid-cols-12 gap-4"><section id="stage" class="lg:col-span-8"></section><aside class="lg:col-span-4 space-y-4"><div class="panel rounded-xl p-4"><div class="flex justify-between border-b border-court-border pb-3"><div><span class="text-[10px] uppercase text-amber-400 font-mono">CCAP case record</span><h2 id="case" class="text-lg font-mono text-white"></h2></div><span id="status" class="text-xs text-amber-300 font-mono"></span></div><div class="grid grid-cols-2 gap-2 mt-3 text-xs"><div class="card rounded p-2"><span class="text-slate-400">County</span><div id="countyLabel"></div></div><div class="card rounded p-2"><span class="text-slate-400">Defendant</span><div id="profile"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Charge</span><div id="charge"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Maximum exposure</span><div id="exposure" class="text-rose-300"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Bail / custody</span><div id="bail"></div></div></div></div><div class="panel rounded-xl p-4"><h3 class="font-mono text-xs uppercase text-slate-400 border-b border-court-border pb-2">Docket log</h3><div id="log" class="text-xs font-mono space-y-2 mt-3 max-h-64 overflow-auto"></div></div></aside></main>
+<main class="max-w-7xl mx-auto p-4 grid lg:grid-cols-12 gap-4"><section id="stage" class="lg:col-span-8"></section><aside class="lg:col-span-4 space-y-4"><div class="panel rounded-xl p-4"><div class="flex justify-between border-b border-court-border pb-3"><div><span class="text-[10px] uppercase text-amber-400 font-mono">CCAP case record</span><h2 id="case" class="text-lg font-mono text-white"></h2></div><span id="status" class="text-xs text-amber-300 font-mono"></span></div><div class="grid grid-cols-2 gap-2 mt-3 text-xs"><div class="card rounded p-2"><span class="text-slate-400">County</span><div id="countyLabel"></div></div><div class="card rounded p-2"><span class="text-slate-400">Judge</span><div id="judge"></div></div><div class="card rounded p-2"><span class="text-slate-400">Prosecutor</span><div id="prosecutor"></div></div><div class="card rounded p-2"><span class="text-slate-400">Defense counsel</span><div id="defense"></div></div><div class="card rounded p-2"><span class="text-slate-400">Defendant</span><div id="profile"></div></div><div class="card rounded p-2"><span class="text-slate-400">Jurisdiction</span><div id="jurisdiction"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Charge</span><div id="charge"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Maximum exposure</span><div id="exposure" class="text-rose-300"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">Bail / custody</span><div id="bail"></div></div><div class="card rounded p-2 col-span-2"><span class="text-slate-400">State admissible-evidence estimate</span><div class="flex justify-between"><span id="evidenceValue">70%</span><span class="text-slate-400">Defense leverage</span><span id="defenseValue">20%</span></div><div class="flex gap-1 mt-1"><div class="h-1.5 bg-amber-500 rounded" id="evidenceBar"></div><div class="h-1.5 bg-emerald-500 rounded" id="defenseBar"></div></div></div></div></div><div class="panel rounded-xl p-4"><h3 class="font-mono text-xs uppercase text-slate-400 border-b border-court-border pb-2">Docket log · Wis. Stat. Ch. 971</h3><div id="log" class="text-xs font-mono space-y-2 mt-3 max-h-64 overflow-auto"></div></div></aside></main>
 <script>
 const counties=['Milwaukee','Dane','Waukesha','Brown','Racine','Outagamie','Kenosha','Marathon'];
 const crimes=[
@@ -60,13 +60,24 @@ Outagamie:'Fox Valley venue; Huber work release is used in some lower-level case
 Kenosha:'Border county; flight-risk concerns may affect individual bail decisions.',
 Marathon:'Central Wisconsin venue with focus on drug and repeat OWI cases.'
 };
+const countyStaff={
+Milwaukee:{judges:['Hon. M. J. Kowalski','Hon. D. R. Shelton','Hon. E. T. Reyes'],prosecutors:['ADA R. Vance','ADA K. Lindstrom','ADA J. Morales'],lean:-.14,strict:.65},
+Dane:{judges:['Hon. S. C. Hendrickson','Hon. A. M. Bakke','Hon. L. V. Cho'],prosecutors:['ADA M. Sterling','ADA T. Okafor','ADA C. Gable'],lean:-.22,strict:.45},
+Waukesha:{judges:['Hon. P. W. Bauer','Hon. R. G. Halloway','Hon. K. L. Zimmerman'],prosecutors:['ADA B. Thornton','ADA S. Richter','ADA H. Novak'],lean:.22,strict:.86},
+Brown:{judges:['Hon. T. J. Vandenberg','Hon. C. M. Gauthier','Hon. N. R. Peltier'],prosecutors:['ADA D. Kaczmarek','ADA E. Broussard','ADA W. Falk'],lean:.08,strict:.72},
+Racine:{judges:['Hon. J. E. Sorenson','Hon. R. M. Delgado','Hon. G. A. Hoff'],prosecutors:['ADA L. Castellano','ADA P. Niemi','ADA R. Dupree'],lean:.04,strict:.75},
+Outagamie:{judges:['Hon. V. K. Beyer','Hon. M. D. Schultz','Hon. A. J. Krueger'],prosecutors:['ADA G. Mueller','ADA S. Behrens','ADA T. Larson'],lean:.06,strict:.68},
+Kenosha:{judges:['Hon. B. A. Schroeder','Hon. F. J. Rossi','Hon. M. E. Kerkman'],prosecutors:['ADA C. DeSantis','ADA K. Halverson','ADA R. Patel'],lean:.07,strict:.78},
+Marathon:{judges:['Hon. G. J. Strasser','Hon. L. K. Jacobson','Hon. M. B. Moran'],prosecutors:['ADA K. Wendorf','ADA J. Pohlman','ADA S. Zastrow'],lean:.11,strict:.70}
+};
 const facilityData={
 Male:{intake:'Dodge Correctional Institution',location:'Waupun, WI',max:['Waupun Correctional Institution','Green Bay Correctional Institution','Columbia Correctional Institution'],medium:['Oshkosh Correctional Institution','Racine Correctional Institution','Kettle Moraine Correctional Institution','Fox Lake Correctional Institution'],minimum:['Oakhill Correctional Institution','Thompson Correctional Center']},
 Female:{intake:'Taycheedah Correctional Institution',location:'Fond du Lac, WI',max:['Taycheedah Correctional Institution'],medium:['Taycheedah Correctional Institution'],minimum:['Taycheedah Correctional Institution']}
 };
 const originalReset=reset;
 function reset(){
-s={phase:1,county:'Milwaukee',crime:'armed_robbery',age:26,prior:'none',sex:'Male',weapon:false,domestic:false,school:false,hate:false,selfDefense:false,onSupervision:false,search:'none',miranda:'none',evidence:'strong',counsel:'Public Defender',bail:'Pending',bailAmount:0,log:['Awaiting incident parameters and statutory offense selection.'],motionResults:[],motions:[],plea:false,verdict:null,strikes:[],jury:[],result:null};
+s={phase:1,county:'Milwaukee',crime:'armed_robbery',age:26,prior:'none',sex:'Male',weapon:false,domestic:false,school:false,hate:false,selfDefense:false,onSupervision:false,search:'none',miranda:'none',evidence:'strong',counsel:'Public Defender',judge:'',prosecutor:'',bail:'Pending',bailAmount:0,log:['Awaiting incident parameters and statutory offense selection.'],motionResults:[],motions:[],plea:false,verdict:null,strikes:[],jury:[],result:null};
+changeCounty(s.county,false);
 render();
 }
 function c(){return crimes.find(x=>x.id===s.crime)||crimes[0]}
@@ -81,14 +92,33 @@ return {max,ic,cls,enhancers,es:Math.max(0,max-ic)};
 }
 function exposure(){const p=penalty();return c().cls==='Civil Forfeiture'?'No incarceration; forfeiture and license revocation':p.cls==='Class A Felony'?'Life imprisonment (ES eligibility determined by court)':`Up to ${p.max} years${p.cls.includes('Felony')?` (${p.ic} IC + ${p.es} ES)`: ' county jail'}`}
 function log(text){s.log.unshift(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+text)}
+function changeCounty(name,redraw=true){s.county=name;const staff=countyStaff[name];s.judge=staff.judges[Math.floor(Math.random()*staff.judges.length)];s.prosecutor=staff.prosecutors[Math.floor(Math.random()*staff.prosecutors.length)];if(redraw)render()}
+function evidenceMetrics(){
+let proof=70,leverage=20;
+if(s.evidence==='strong')proof+=18;
+if(s.evidence==='moderate')proof+=4;
+if(s.evidence==='weak'){proof-=22;leverage+=18}
+if(s.search==='unlawful'){proof-=10;leverage+=38}else if(s.search==='borderline')leverage+=20;
+if(s.miranda==='unwarned'){proof-=8;leverage+=22}
+if(s.selfDefense){proof-=12;leverage+=24}
+if(s.phase>=2){if(s.counsel==='Private Counsel')leverage+=14;if(s.counsel==='Self-Represented'){leverage-=22;proof+=12}}
+if(s.motionResults.suppress4){proof-=42;leverage+=25}
+if(s.motionResults.suppress5){proof-=20;leverage+=12}
+return {proof:Math.max(8,Math.min(98,Math.round(proof))),leverage:Math.max(5,Math.min(95,Math.round(leverage)))}
+}
 function sidebar(){
 const p=penalty(),x=c();
 document.querySelector('#case').textContent='2026'+(x.cls==='Civil Forfeiture'?'TR':p.cls.includes('Misdemeanor')?'CM':'CF')+'001409';
 document.querySelector('#countyLabel').textContent=s.county+' County';
+document.querySelector('#judge').textContent=s.judge;
+document.querySelector('#prosecutor').textContent=s.prosecutor;
+document.querySelector('#defense').textContent=s.phase===1?'To be appointed':s.counsel;
 document.querySelector('#profile').textContent=`Age ${s.age} · ${s.sex} · ${s.prior==='none'?'No priors':s.prior}${s.onSupervision?' · On supervision':''}`;
+document.querySelector('#jurisdiction').textContent=s.age<17?'Juvenile / waiver review':'Adult circuit court';
 document.querySelector('#charge').textContent=x.name+' · '+x.cite+(p.enhancers.length?' · '+p.enhancers.join(', '):'');
 document.querySelector('#exposure').textContent=exposure();
 document.querySelector('#bail').textContent=s.bail;
+const metrics=evidenceMetrics();document.querySelector('#evidenceValue').textContent=metrics.proof+'%';document.querySelector('#defenseValue').textContent=metrics.leverage+'%';document.querySelector('#evidenceBar').style.width=metrics.proof+'%';document.querySelector('#defenseBar').style.width=metrics.leverage+'%';
 document.querySelector('#status').textContent=['','OFFENSE DESIGN','ARREST & BAIL','MOTIONS & PLEA','TRIAL','SENTENCE & DOC'][s.phase];
 document.querySelector('#steps').textContent=`PHASE 0${s.phase} / 05`;
 document.querySelector('#log').innerHTML=s.log.map(v=>`<div class="border-l-2 border-amber-500 pl-2 py-1">${v}</div>`).join('');
@@ -97,7 +127,7 @@ function shell(title,sub,content){document.querySelector('#stage').innerHTML=`<d
 function render(){({1:phase1,2:phase2,3:phase3,4:phase4,5:phase5}[s.phase]||phase1)()}
 function phase1(){
 shell('Configure offense, venue & legal modifiers','Build a fictional fact pattern using Wisconsin offenses, county venue, defendant history, evidence, and statutory modifiers.',`
-<div><label class="text-xs text-amber-400 font-mono">1. COUNTY / VENUE</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">${counties.map(v=>`<button onclick="s.county='${v}';render()" class="card rounded-lg p-2 text-sm ${s.county===v?'selected':''}">${v}</button>`).join('')}</div><p class="text-xs text-slate-400 mt-2">${s.county} County: ${countyDetails[s.county]}</p></div>
+<div><label class="text-xs text-amber-400 font-mono">1. COUNTY / VENUE</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">${counties.map(v=>`<button onclick="changeCounty('${v}')" class="card rounded-lg p-2 text-sm ${s.county===v?'selected':''}">${v}</button>`).join('')}</div><p class="text-xs text-slate-400 mt-2">${s.county} County: ${countyDetails[s.county]}</p></div>
 <div><label class="text-xs text-amber-400 font-mono">2. WISCONSIN OFFENSE</label><div class="grid sm:grid-cols-2 gap-2 mt-2">${crimes.map(v=>`<button onclick="s.crime='${v.id}';render()" class="card rounded-lg p-3 text-left ${s.crime===v.id?'selected':''}"><b class="text-sm text-white">${v.name}</b><div class="text-xs text-amber-400 font-mono mt-1">${v.cls} · ${v.cite}</div><p class="text-xs text-slate-400 mt-1">${v.summary||'Statutory elements and penalties depend on the specific allegations and facts.'}</p></button>`).join('')}</div></div>
 <div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-slate-400">Age<input type="number" min="14" max="90" value="${s.age}" onchange="s.age=Math.max(14,Math.min(90,+this.value||17));render()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"></label><label class="text-xs text-slate-400">DOC intake profile<select onchange="s.sex=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option ${s.sex==='Male'?'selected':''}>Male</option><option ${s.sex==='Female'?'selected':''}>Female</option></select></label><label class="text-xs text-slate-400 sm:col-span-2">Prior record<select onchange="s.prior=this.value;sidebar()" class="block w-full mt-1 rounded bg-court-card border border-court-border p-2 text-white"><option value="none" ${s.prior==='none'?'selected':''}>No prior record</option><option value="misdemeanor" ${s.prior==='misdemeanor'?'selected':''}>Prior misdemeanors</option><option value="felony" ${s.prior==='felony'?'selected':''}>Prior felony / repeater</option></select></label></div>
 <div class="card rounded-xl p-4 grid sm:grid-cols-2 gap-3 text-sm"><label><input type="checkbox" ${s.weapon?'checked':''} onchange="s.weapon=this.checked;render()"> Dangerous weapon (§ 939.63)</label><label><input type="checkbox" ${s.domestic?'checked':''} onchange="s.domestic=this.checked"> Domestic-abuse context (§ 968.075)</label><label><input type="checkbox" ${s.school?'checked':''} onchange="s.school=this.checked;sidebar()"> School/park zone drug offense (§ 961.49)</label><label><input type="checkbox" ${s.hate?'checked':''} onchange="s.hate=this.checked;sidebar()"> Hate-crime enhancer (§ 939.645)</label><label><input type="checkbox" ${s.selfDefense?'checked':''} onchange="s.selfDefense=this.checked"> Self-defense / privilege claimed (§ 939.48)</label><label><input type="checkbox" ${s.onSupervision?'checked':''} onchange="s.onSupervision=this.checked;sidebar()"> Currently on DOC supervision / possible hold</label></div>
